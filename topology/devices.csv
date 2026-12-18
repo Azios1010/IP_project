@@ -1,0 +1,15 @@
+device,role,as_name,asn,igp,bgp_role,loopback,mgmt_ip,purpose
+R1,access router,ISP1,65010,RIPv2,-,10.1.255.1,192.168.56.11,Gateway LAN PC1
+R2,border router,ISP1,65010,RIPv2,eBGP x2,10.1.255.2,192.168.56.12,Biên duy nhất của ISP1; transit + peering
+R3,access router,ISP1,65010,RIPv2,-,10.1.255.3,192.168.56.13,Gateway LAN PC2
+R4,border router,T1,65000,OSPF,eBGP + iBGP,10.2.255.4,192.168.56.14,Biên Tier 1 phía ISP1; bottleneck QoS Q1
+R5,core router,T1,65000,OSPF,iBGP,10.2.255.5,192.168.56.15,"Transit nội bộ, RP, gắn TV mặc định"
+R6,border router,T1,65000,OSPF,eBGP + iBGP,10.2.255.6,192.168.56.16,Biên Tier 1 phía ISP2
+R7,border router,ISP2,65020,OSPF,eBGP x2,10.3.255.7,192.168.56.17,Biên duy nhất của ISP2; transit + peering
+R8,access router,ISP2,65020,OSPF,-,10.3.255.8,192.168.56.18,Gateway LAN PC3
+R9,access router,ISP2,65020,OSPF,-,10.3.255.9,192.168.56.19,Gateway LAN PC4
+PC1,host,ISP1,65010,-,-,,192.168.56.21,Receiver; nguồn F1
+PC2,host,ISP1,65010,-,-,,192.168.56.22,Receiver; nguồn F2
+PC3,host,ISP2,65020,-,-,,192.168.56.23,Receiver; đích F1
+PC4,host,ISP2,65020,-,-,,192.168.56.24,Receiver; đích F2
+TV,server,T1,65000,-,-,,192.168.56.31,Internet TV source

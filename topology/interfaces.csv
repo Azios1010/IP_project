@@ -1,0 +1,45 @@
+device,vbox_slot,if_name,link_id,mode,intnet,peer_device,ip_prefix
+R1,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.11/24
+R1,2,to-r2,L01,intnet,ipn-L01,R2,10.1.12.1/30
+R1,3,lan0,L10,intnet,ipn-L10,PC1,10.1.1.1/24
+R2,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.12/24
+R2,2,to-r1,L01,intnet,ipn-L01,R1,10.1.12.2/30
+R2,3,to-r3,L02,intnet,ipn-L02,R3,10.1.23.1/30
+R2,4,to-r4,L03,intnet,ipn-L03,R4,10.255.24.1/30
+R2,5,to-r7,L04,intnet,ipn-L04,R7,10.255.27.1/30
+R3,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.13/24
+R3,2,to-r2,L02,intnet,ipn-L02,R2,10.1.23.2/30
+R3,3,lan0,L11,intnet,ipn-L11,PC2,10.1.2.1/24
+R4,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.14/24
+R4,2,to-r2,L03,intnet,ipn-L03,R2,10.255.24.2/30
+R4,3,to-r5,L05,intnet,ipn-L05,R5,10.2.45.1/30
+R4,4,tv0,L15,intnet,ipn-L15,TV,10.2.11.1/24
+R5,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.15/24
+R5,2,to-r4,L05,intnet,ipn-L05,R4,10.2.45.2/30
+R5,3,to-r6,L06,intnet,ipn-L06,R6,10.2.56.1/30
+R5,4,tv0,L14,intnet,ipn-L14,TV,10.2.10.1/24
+R6,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.16/24
+R6,2,to-r5,L06,intnet,ipn-L06,R5,10.2.56.2/30
+R6,3,to-r7,L07,intnet,ipn-L07,R7,10.255.67.1/30
+R6,4,tv0,L16,intnet,ipn-L16,TV,10.2.12.1/24
+R7,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.17/24
+R7,2,to-r6,L07,intnet,ipn-L07,R6,10.255.67.2/30
+R7,3,to-r8,L08,intnet,ipn-L08,R8,10.3.78.1/30
+R7,4,to-r9,L09,intnet,ipn-L09,R9,10.3.79.1/30
+R7,5,to-r2,L04,intnet,ipn-L04,R2,10.255.27.2/30
+R8,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.18/24
+R8,2,to-r7,L08,intnet,ipn-L08,R7,10.3.78.2/30
+R8,3,lan0,L12,intnet,ipn-L12,PC3,10.3.1.1/24
+R9,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.19/24
+R9,2,to-r7,L09,intnet,ipn-L09,R7,10.3.79.2/30
+R9,3,lan0,L13,intnet,ipn-L13,PC4,10.3.2.1/24
+PC1,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.21/24
+PC1,2,data0,L10,intnet,ipn-L10,R1,10.1.1.10/24
+PC2,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.22/24
+PC2,2,data0,L11,intnet,ipn-L11,R3,10.1.2.10/24
+PC3,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.23/24
+PC3,2,data0,L12,intnet,ipn-L12,R8,10.3.1.10/24
+PC4,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.24/24
+PC4,2,data0,L13,intnet,ipn-L13,R9,10.3.2.10/24
+TV,1,mgmt0,MGMT,hostonly,,Windows host,192.168.56.31/24
+TV,2,data0,L14,intnet,ipn-L14,R5,10.2.10.10/24

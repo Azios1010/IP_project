@@ -1,0 +1,15 @@
+scenario_id,group,peering_session,isp1_lp_peer,isp1_lp_transit,isp2_lp_peer,isp2_lp_transit,tv_link,vpn,qos,description
+SC-P0,peering,shutdown,-,100,-,100,L14,off,off,"Không peering, đi Tier 1"
+SC-P1,peering,up,200,100,200,100,L14,off,off,Ưu tiên direct peering
+SC-P2,peering,up,50,100,50,100,L14,off,off,Peering bật nhưng ưu tiên Tier 1
+SC-PA,peering,up,200,100,50,100,L14,off,off,Bất đối xứng: ISP1 chọn peer; ISP2 chọn Tier 1
+SC-P3,peering,up + link L04 down,200,100,200,100,L14,off,off,Lỗi peering; fallback Tier 1
+SC-P4,peering,up (L04 khôi phục),200,100,200,100,L14,off,off,Khôi phục peering
+SC-VPN,vpn,up,200,100,200,100,L14,on,off,GRE over IPsec R1-R8 (conditional)
+SC-MC-R5,multicast,up,200,100,200,100,L14,off,off,TV tại R5
+SC-MC-R4,multicast,up,200,100,200,100,L15,off,off,TV chuyển sang R4
+SC-MC-R6,multicast,up,200,100,200,100,L16,off,off,TV chuyển sang R6
+SC-Q1-OFF,qos,up,50,100,50,100,L14,off,shaper FIFO,"4 flow, Tier 1, không guarantee"
+SC-Q1-ON,qos,up,50,100,50,100,L14,off,HTB,"4 flow, Tier 1, có guarantee"
+SC-Q2-OFF,qos,up,200,100,200,100,L14,off,shaper FIFO,"Peering, không guarantee"
+SC-Q2-ON,qos,up,200,100,200,100,L14,off,HTB,"Peering, có guarantee"
