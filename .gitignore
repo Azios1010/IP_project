@@ -1,0 +1,64 @@
+# Local environment
+environment_audit/
+.runtime/
+.local/
+.scratch/
+tmp/
+logs/
+
+# VirtualBox
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.ovf
+*.iso
+*.sav
+*.vbox
+*.vbox-prev
+Snapshots/
+VirtualBox VMs/
+
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*
+secrets/
+*.local.conf
+
+# Network captures
+*.pcap
+*.pcapng
+
+# Runtime outputs
+*.log
+*.tmp
+*.dump
+results/raw/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE and OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Local archives and packages
+*.zip
+*.7z
+*.deb
+*.tar
+*.tar.gz
