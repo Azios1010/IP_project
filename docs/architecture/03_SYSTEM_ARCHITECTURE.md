@@ -37,7 +37,7 @@ graph TB
 | Data plane | Linux FIB, MFC, qdisc | Chuyển gói, xếp hàng |
 | Automation | CLI Windows | Lặp lại được, idempotent |
 | Testing | test runner qua SSH | Kết quả có cấu trúc |
-| Evidence | `results/<run-id>/` | Chứng minh khi bảo vệ |
+| Evidence | `results/raw/`, `results/sanitized/`, `results/summary/` | Chứng minh khi bảo vệ |
 
 Vì sao FRR thay vì tự viết static route: đề yêu cầu routing protocol; FRR có cả `pimd`. Phương án khác: Quagga (cũ, pimd kém), BIRD (không có PIM). Trade-off: phải cài package.
 
@@ -64,7 +64,7 @@ graph LR
 
 ```mermaid
 graph LR
-  D[doctor] --> V[validate] --> P[provision] --> S[start] --> DP[deploy] --> ST[status] --> T[test] --> C[collect] --> SP[stop]
+  D[doctor] --> V[validate] --> P[provision] --> S[start] --> B[bootstrap] --> DP[deploy] --> ST[status] --> T[test] --> C[collect] --> SP[stop]
 ```
 
 ## Configuration deployment workflow
@@ -92,7 +92,7 @@ graph TD
   A[chọn scenario] --> B[áp dụng policy/link]
   B --> C[chờ convergence có timeout]
   C --> D[chạy test]
-  D --> E[ghi output thô + tóm tắt]
+  D --> E[ghi raw local, tạo bản sanitized]
   E --> F{PASS?}
   F -- không --> G[thu thêm state để chẩn đoán]
   F -- có --> H[reset về scenario mặc định]

@@ -29,25 +29,41 @@ Effort là **ESTIMATED, độ tin cậy thấp**: dựa trên quy mô thiết k�
 | 9 | 6,7,8 | TC-OFF-01, TC-REP-01 | tổng duyệt 2 lần | máy 2 khác | resource profile | 10 |
 | 10 | 9 | hỏi đáp chéo | nộp | thiếu thời gian | ưu tiên mốc theo thứ tự | — |
 
-## Dependency DAG
+## Dependency graph (checkpoint)
 
 ```mermaid
 graph LR
-  P1 --> G{quyết định: tải gói, ổ đĩa}
-  G --> P2 --> P3 --> P4 --> P5
-  P5 --> P6
-  P5 --> P7
-  P5 --> P8
-  P6 --> P9
-  P7 --> P9
-  P8 --> P9 --> P10
+  CP0 --> CP1 --> CP2 --> CP3 --> CP4 --> CP5
+  CP4 --> CP6
+  CP4 --> CP7
+  CP5 --> CP8
+  CP5 --> CP9
+  CP6 --> CP9
+  CP7 --> CP9
+  CP8 -. nếu được xác nhận .-> CP9
+  CP9 --> CP10
+  CP0 --> BF["B: framework, mock, parser"] --> CP3
+  BF --> BS["B: generator multicast/QoS"] --> CP6
+  BS --> CP7
 ```
 
-**Critical path:** quyết định → P2 → P3 → P4 → P5 → P8 → P9 → P10. P2 có bất định lớn nhất; nên làm sớm TC-ENV-02/03/04.
+**Critical path:** CP0 → CP1 → CP2 → CP3 → CP4 → CP7 → CP9 → CP10.
+
+## Công sức và thời gian
+
+Các đại lượng khác nhau, **không cộng thành ngày**:
+
+| Đại lượng | Ước lượng (tin cậy thấp) |
+|---|---|
+| Agent execution (gồm chờ VM) | 10–25 h |
+| Người: kiểm tra, tích hợp, debug | 45–75 h cả nhóm |
+| Người: học và chuẩn bị bảo vệ | 30–34 h cả nhóm |
+| Song song được | framework/parser/generator của B trong CP1–CP4; CP6 với CP7 (dùng chung lab nên đo luân phiên) |
+| Calendar duration | chưa biết; phụ thuộc giờ rảnh mỗi tuần trên critical path, thời gian chờ giảng viên và chuyển golden |
+
+Effort theo task trong [MEMBER_A_TASKS](MEMBER_A_TASKS.md) và [MEMBER_B_TASKS](MEMBER_B_TASKS.md) dùng để chia việc, ước theo cách khác (từng task) nên tổng không khớp bảng trên và không phải cam kết. Chưa đặt deadline vì chưa đủ evidence.
 
 ## Điều kiện vào Phase 2
 
-1. Quyết định có cho tải gói khi dựng golden (hoặc guest audit cho thấy đã có đủ).
-2. Chọn ổ đặt golden và clone.
-3. Cả hai duyệt CSV, 05, 06 (CP0).
-4. Đã chạy guest audit offline, hoặc chấp nhận Phase 2 bắt đầu bằng việc đó.
+1. CP0: cả hai duyệt contract và CSV.
+2. Người dùng quyết định: cho boot VM để audit; cho tải gói khi dựng golden (nếu thiếu); ổ đặt golden/clone.

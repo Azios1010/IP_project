@@ -14,9 +14,12 @@
 |---|---|---|---|
 | OQ-04 | NIC thứ 5 trên R2, R7 có hoạt động? | provisioning | guest/VBox test |
 | OQ-05 | Kernel có IP_MROUTE, PIM-SM, SCH_HTB? | multicast, QoS | guest |
-| OQ-06 | pimd resolve RPF qua default route? | multicast | lab 4 VM |
+| OQ-06 | pimd/kernel dựng đúng cây với static 10.2/16? (default route không còn là phụ thuộc) | multicast | TC-MC-08 |
 | OQ-07 | strongSwan có không; `ip xfrm` manual đủ? | VPN | guest |
 | OQ-08 | `default-information originate` của ripd khi RIB không có default? | ISP1 | lab |
+
+| OQ-19 | Host-only adapter có DHCP server bật? (nếu chưa, bật là đổi cấu hình VirtualBox, cần cho phép) | bootstrap | người dùng |
+| OQ-20 | Phiên bản Python trên hai laptop | test framework | audit |
 
 ## Requires instructor clarification
 

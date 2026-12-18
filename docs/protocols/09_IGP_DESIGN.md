@@ -38,6 +38,10 @@ IGP là bản đồ đường **trong một thành phố**. Router trong ISP kh�
 | R8 | 10.3.79.0/30, 10.3.2.0/24, loopback R7, R9 | 0.0.0.0/0 via 10.3.78.1 (OSPF E2) |
 | R9 | tương tự R8 | 0.0.0.0/0 via 10.3.79.1 |
 
+## Static route cho RPF
+
+R1, R3, R8, R9 thêm static `10.2.0.0/16` qua router biên (R1→10.1.12.2, R3→10.1.23.1, R8→10.3.78.1, R9→10.3.79.1) `[DESIGN DECISION]`. Đường đi giống hệt default, nên không đổi forwarding; không redistribute. Không tạo loop: nếu R2/R7 mất route BGP 10.2/16 thì chúng không có default và drop gói. Lý do: [13](13_MULTICAST_DESIGN.md).
+
 ## Route selection
 
 1. **Longest prefix match** trước: /24 nội bộ thắng /16 aggregate và default.

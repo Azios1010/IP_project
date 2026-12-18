@@ -42,7 +42,21 @@ secrets/
 *.log
 *.tmp
 *.dump
-results/raw/
+
+# Results: ignore everything except reviewed, sanitized text
+results/**
+!results/.gitkeep
+!results/sanitized/
+!results/sanitized/**/
+!results/sanitized/.gitkeep
+!results/sanitized/**/*.json
+!results/sanitized/**/*.md
+!results/sanitized/**/*.csv
+!results/summary/
+!results/summary/**/
+!results/summary/.gitkeep
+!results/summary/**/*.md
+!results/summary/**/*.csv
 
 # Python
 __pycache__/
@@ -62,3 +76,17 @@ Thumbs.db
 *.deb
 *.tar
 *.tar.gz
+
+# VM state and dumps
+*.nvram
+*.vmem
+*.core
+
+# Lab secrets and machine-specific files
+*.psk
+*.ppk
+*.secret
+ipsec.secrets
+authorized_keys
+known_hosts*
+*.local.*

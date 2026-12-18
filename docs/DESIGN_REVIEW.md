@@ -1,5 +1,7 @@
 # Design review
 
+Đây là tự kiểm của Phase 1. Sửa đổi sau independent review: [PHASE_1_2_REVIEW](PHASE_1_2_REVIEW.md).
+
 Phạm vi: kiểm tra tĩnh trên tài liệu và CSV. **Không chứng minh mạng chạy được**: không VM, FRR hay packet nào được dùng.
 
 ## Kiểm tra bằng tính toán
@@ -31,7 +33,7 @@ Mô phỏng dựng FIB từ **quy tắc thiết kế** (BFS nội AS, default, a
 | Rủi ro | Mức | Xử lý |
 |---|---|---|
 | FRR/pimd/iperf chưa xác nhận | Cao | OQ-01, 02 |
-| pimd RPF qua default route ở access router | Vừa | static 10.2.0.0/16 |
+| pimd/kernel RPF ở access router | Vừa | static 10.2.0.0/16 (đã chọn), TC-MC-08 |
 | NIC thứ 5 | Vừa | phương án ở 06 |
 | NEM làm QoS dao động | Vừa | capacity thấp, lặp 5 lần |
 | Management host-only là L2 chung | Vừa | firewall + TC-MGMT-03 |

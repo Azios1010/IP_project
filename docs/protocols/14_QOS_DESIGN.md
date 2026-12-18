@@ -34,16 +34,16 @@ Capacity tạo bằng shaper vì link ảo quá nhanh. Các link khác không sh
 
 | Cơ chế | Đánh giá |
 |---|---|
-| FIFO | Không bảo đảm; dùng làm đối chứng |
+| FIFO | Không bảo đảm; đối chứng |
 | PRIO (strict) | Có thể starve lớp thấp |
-| TBF | Shape một lớp, không chia bảo đảm |
-| **HTB** | Guarantee (`rate`), trần (`ceil`), borrowing: **chọn** `[PENDING sch_htb]` |
-| FQ-CoDel | Leaf tốt cho chia đều và giảm trễ; không tự bảo đảm |
-| DSCP | Cần khi header trong bị che (tunnel); ở đây phân loại theo IP |
+| TBF | Shape một lớp |
+| **HTB** | `rate` (tối thiểu), `ceil`, borrowing: **chọn** `[PENDING sch_htb]` |
+| FQ-CoDel | Quản lý hàng đợi; thí nghiệm riêng |
+| DSCP | Cần khi header trong bị che; ở đây phân loại theo 5-tuple |
 
 ```mermaid
 graph TD
-  R["1: htb root, default 60"] --> P["1:1 rate=ceil=20Mbit"]
+  R["1: htb root"] --> P["1:1 rate=ceil=20Mbit"]
   P --> C["1:10 control 1M prio 0"]
   P --> A["1:20 F1 7M prio 1"]
   P --> B["1:30 F2 7M prio 1"]
@@ -52,67 +52,113 @@ graph TD
   P --> F["1:60 default 1M prio 3"]
 ```
 
-| Class | rate | ceil | Phân loại (u32) | Leaf |
-|---|---|---|---|---|
-| control | 1M | 20M | OSPF (89), PIM (103), IGMP (2), TCP 179, DSCP CS6 | pfifo |
-| F1 | 7M | 20M | src 10.1.1.10 dst 10.3.1.10 | pfifo limit 50 |
-| F2 | 7M | 20M | src 10.1.2.10 dst 10.3.2.10 | pfifo limit 50 |
-| F3 | 2M | 20M | src 10.1.255.2 dst 10.3.255.7 | fq_codel |
-| F4 | 2M | 20M | src 10.2.255.4 dst 10.2.255.6 | fq_codel |
-| default | 1M | 20M | còn lại (ICMP, multicast) | fq_codel |
+Giá trị chuẩn: [qos_classes.csv](../../topology/qos_classes.csv). Tổng `rate` = 20M = C. `prio` chỉ quyết định thứ tự **mượn** phần dư.
 
-Tổng `rate` = 20M = C. `prio` chỉ quyết định thứ tự **mượn** phần dư, không tạo strict priority vì mỗi class vẫn được rate của mình. Control class để routing protocol không bị rớt khi tắc (nếu không, BGP/OSPF có thể mất adjacency giữa thí nghiệm). Multicast TV nằm ở default: nếu demo đồng thời TV và QoS, thêm class riêng và giảm F3/F4.
+### Phân loại
 
-**Đối chứng (OFF):** cùng HTB root, 1:1 = 20M và **cùng control class**, còn mọi data traffic vào **một** class pfifo duy nhất (rate 19M, không phân loại). Khác biệt duy nhất giữa OFF và ON là phân lớp data. Nếu bỏ control class ở OFF, quá tải ~2×C có thể làm rớt hello/keepalive (BGP hold 9s), đường đi đổi giữa phép đo và phép so sánh mất giá trị.
+| Thứ tự filter | Khớp | Class |
+|---|---|---|
+| 1 | ARP | control |
+| 2 | OSPF (89), PIM (103), IGMP (2), TCP **sport 179**, TCP **dport 179**, DSCP CS6 | control |
+| 3 | UDP + src IP + dst IP + dst port của F1..F4 | class của flow |
+| — | còn lại (ICMP, multicast TV, report) | default |
 
-## 14.4 Tham số thí nghiệm `[DESIGN DECISION, ví dụ cấu hình được]`
+Flow filter **bắt buộc** có protocol và port: phiên iBGP R4–R6 dùng đúng cặp 10.2.255.4 ↔ 10.2.255.6 của F4, nếu chỉ lọc theo IP thì routing lọt vào class của F4. RIP chỉ chạy trên L01, L02, không qua bottleneck nào. Kiểm chứng bằng counter từng class (TC-QOS-09).
 
-| Tham số | Giá trị |
+## 14.4 Cấu hình thí nghiệm
+
+| | QOS-BASE (đối chứng) | QOS-HTB | QOS-HTB-FQ (optional) |
+|---|---|---|---|
+| Capacity (1:1) | 20M | 20M | 20M |
+| Control class | 1M, pfifo 50 | như BASE | như BASE |
+| Data | **một** class 19M, pfifo 200 | F1 50, F2 50, F3 40, F4 40, default 20 (pfifo) | cùng class, leaf fq_codel |
+| Bảo đảm theo flow | không | có | có |
+| Tổng queue data | 200 gói | 200 gói | theo tham số fq_codel, không quy đổi được chính xác |
+
+BASE và HTB chỉ khác ở việc chia class data. Khác biệt không loại bỏ được: queue budget bị chia nhỏ theo class, nên một flow đơn lẻ có hàng đợi ngắn hơn so với FIFO chung. So sánh trực tiếp luôn dùng **cùng routing policy** (Q1: SC-P2; Q2: SC-P1), cùng offered load, packet size, điểm shape, thời lượng, warm-up, số lần lặp và background traffic.
+
+## 14.5 Traffic profile
+
+| Flow | Profile A (bảo vệ ứng dụng) | Profile B (kiểm tra phân bổ) | Class rate |
+|---|---|---|---|
+| F1 | 6 | 10 | 7 |
+| F2 | 6 | 10 | 7 |
+| F3 | 15 | 15 | 2 |
+| F4 | 15 | 15 | 2 |
+| Tổng offered | 42 | 50 | C = 20 |
+
+Đơn vị Mbit/s, payload UDP 1470 B. Profile A trả lời "ứng dụng 6M có được bảo vệ không"; **không** chứng minh mức 7M. Profile B trả lời "mỗi flow có được ít nhất class rate khi đủ nhu cầu không".
+
+### Overhead
+
+HTB đếm cả header Ethernet: 1470 payload → 1512 B, hệ số ≈ 0.972 (`[PENDING]` xác nhận bằng counter). Vì vậy:
+
+| Mức | Class rate (HTB) | Goodput tương đương |
+|---|---|---|
+| guarantee 7M | 7.00 | ≈ 6.81 |
+| offered A 6M | ≈ 6.17 | 6.00 |
+
+`[PENDING]` Đơn vị của `iperf -b` khác nhau giữa phiên bản; đọc tốc độ gửi thực từ sender.
+
+Ở profile B phần dư (~2M từ control và default rảnh) được F1/F2 mượn trước, nên F1/F2 **có thể vượt** 7M. Tiêu chí là "không thấp hơn", không phải "đúng bằng".
+
+## 14.6 Congestion, hiệu lực, kết luận
+
+Ba câu hỏi tách riêng: (A) có congestion không; (B) congestion ảnh hưởng flow được bảo vệ thế nào; (C) QoS có hiệu lực không.
+
+**A. Bằng chứng congestion** (đủ tất cả):
+
+1. Offered tại bottleneck > C (tính từ tốc độ gửi thực, ≥ 1.3×C).
+2. Throughput egress (byte counter) ≥ 0.9×C.
+3. Drop tại class của shaper tăng; backlog > 0 ở các mẫu trong lúc đo.
+4. Receiver tổng có loss.
+
+**Điều kiện hợp lệ:** có A; E0 đạt ≥ 3×C; drop không phát sinh ở NIC hay qdisc khác; host CPU < 85%, guest softirq không bão hòa; neighbor OSPF/BGP/PIM không flap; đường đi đúng scenario.
+
+| Kết luận | Khi nào |
 |---|---|
-| Offered F1, F2 (UDP payload, 1470 B) | 6 Mbit/s mỗi flow |
-| Offered F3, F4 | 15 Mbit/s mỗi flow |
-| Tổng offered | ~42 Mbit/s, khoảng 2×C |
+| VALID EXPERIMENT | mọi điều kiện hợp lệ đạt |
+| INVALID EXPERIMENT | thiếu một điều kiện; ghi lý do, giữ dữ liệu, chạy thêm |
+| QOS PASS | run QOS-HTB hợp lệ và đạt ngưỡng ở **cả 5** lần |
+| QOS FAIL | bất kỳ run HTB hợp lệ nào không đạt |
+| INCONCLUSIVE | chưa đủ 5 run hợp lệ, hoặc BASE cũng đạt ngưỡng nên không thấy được tác dụng |
 
-F1 offered 6M tương ứng ~6.2M ở mức frame, thấp hơn guarantee 7M nên kỳ vọng gần như không mất. Khi FIFO, mỗi flow được chia xấp xỉ theo tỉ lệ offered, F1 khoảng 3M: chênh lệch đủ rõ (kỳ vọng lý thuyết, không phải số đo).
+FIFO có thể tình cờ cho F1/F2 đủ băng thông dù đang congestion. Khi đó congestion **vẫn được xác nhận**; guarantee của HTB vẫn đánh giá PASS/FAIL, còn hiệu lực so sánh (C) là INCONCLUSIVE. Không chỉnh tham số giữa chừng hay bỏ run hợp lệ để có kết quả đẹp; muốn đổi profile thì đổi trong CSV và đo lại cả BASE lẫn HTB.
 
-| Khái niệm | Nghĩa |
+### Acceptance (đề xuất của nhóm, không phải rubric)
+
+| Profile | Tiêu chí cho QOS-HTB, mỗi flow F1 và F2 |
 |---|---|
-| Configured bandwidth | `rate` của shaper (tính cả header Ethernet) |
-| Offered load | tốc độ sender đẩy (`-b`, payload) |
-| Guaranteed class rate | mức HTB cam kết |
-| Goodput | payload receiver đo được (~97% configured với gói 1470 B) |
+| A | goodput ≥ 95% offered (≥ 5.70); loss ≤ 2% |
+| B | class rate đo từ counter ≥ 6.65; goodput ≥ 6.47; tổng egress ≥ 0.9×C; loss được phép |
 
-## 14.5 Phương pháp
+## 14.7 Quy trình
 
 | Bước | Thí nghiệm |
 |---|---|
-| E0 | Không shaper, một flow: đo trần đường đi, phải ≥ 3×C |
+| E0 | Không shaper, một flow: trần đường đi ≥ 3×C |
 | E1 | Từng flow riêng với shaper |
-| E2 | 4 flow, offered thấp (tổng < C): không mất |
-| E3 | 4 flow quá tải, FIFO |
-| E4 | 4 flow quá tải, HTB (cùng C, cùng offered) |
-| E5 | Lặp E3/E4 trên đường peering |
-| E6 | F3/F4 bật/tắt giữa chừng: F1/F2 ổn định; phần dư được mượn |
+| E2 | 4 flow, tổng offered < C: không mất |
+| E3 | QOS-BASE quá tải (profile A, rồi B) |
+| E4 | QOS-HTB quá tải (cùng profile) |
+| E5 | Lặp E3/E4 trên đường peering (F4 không cạnh tranh) |
+| E6 | F3/F4 bật/tắt giữa chừng: borrowing |
+| E7 | QOS-HTB-FQ (optional) |
 
-Warm-up 10 s, đo 60 s, lặp 5 lần, lấy median và min/max. Đồng bộ: script start server trước, start 4 client cách nhau < 1 s, bỏ 10 s đầu. UDP để chứng minh guarantee (offered cố định); TCP là phần phụ để xem chia sẻ. Đo **tại receiver**: throughput, loss, jitter; `tc -s class show` trước/sau; host CPU và guest softirq. Fairness F3 vs F4: tỉ lệ hoặc Jain index.
+Warm-up 10 s, đo 60 s, 5 lần, báo median, min, max của **mọi** run hợp lệ. Start server trước, 4 client cách nhau < 1 s. Đo tại receiver (goodput, loss, jitter), `tc -s class show` trước/sau, mẫu backlog mỗi 5 s, CPU host và guest. UDP cho tiêu chí; TCP là phần phụ. Cân nhắc tắt GRO/GSO/TSO `[PENDING ethtool]`. Tắt VPN và multicast trong phép đo.
 
-**Loại trừ CPU bottleneck:** E0 đạt ≥ 3×C; drop đếm được ở class của shaper chứ không ở NIC; host CPU < 85%; E2 không mất gói. Sai một điều thì kết quả không hợp lệ. Cân nhắc tắt GRO/GSO/TSO trên router `[PENDING ethtool]`.
+## Bảng kết quả (chưa đo)
 
-**Tiêu chí đề xuất (không phải rubric chính thức):** E4: F1, F2 goodput ≥ 95% offered (≥ 5.7 Mbit/s), loss ≤ 2%, ở cả 5 lần. E3: F1 và F2 thấp hơn rõ (≤ 70% offered). Không đạt E3 nghĩa là chưa có congestion.
-
-## Bảng kết quả (để trống, chưa đo)
-
-| Run | Scenario | Flow | Offered | Goodput | Loss | Jitter | Drops ở class |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| Run | Config | Profile | Flow | Offered | Goodput | Loss | Class rate | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
 
 ## Lỗi thường gặp và kiến thức
 
 | Lỗi | Dấu hiệu |
 |---|---|
-| Shape sai chiều/interface | counter class = 0 |
-| Filter không khớp (source khác dự kiến) | traffic vào default |
-| Offered thấp | E3 không mất gói |
-| Offload làm gói siêu lớn | rate dao động |
+| Shape sai chiều/interface | counter = 0 |
+| Filter không khớp | traffic vào default |
+| Offload tạo gói siêu lớn | rate dao động |
 
-Cần hiểu: shaping vs policing; guarantee vs priority; vì sao phải giữ cùng capacity khi so sánh.
+Cần hiểu: shaping vs policing; guarantee vs priority; vì sao đối chứng phải cùng capacity và chỉ khác một biến.

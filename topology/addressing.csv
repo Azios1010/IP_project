@@ -52,5 +52,3 @@ R6,lo,LOOPBACK,10.2.255.6,32,255.255.255.255,10.2.255.6,,,,OSPF advertised,IGP; 
 R7,lo,LOOPBACK,10.3.255.7,32,255.255.255.255,10.3.255.7,,,,OSPF advertised,IGP; BGP qua aggregate 10.3.0.0/16
 R8,lo,LOOPBACK,10.3.255.8,32,255.255.255.255,10.3.255.8,,,,OSPF advertised,IGP; BGP qua aggregate 10.3.0.0/16
 R9,lo,LOOPBACK,10.3.255.9,32,255.255.255.255,10.3.255.9,,,,OSPF advertised,IGP; BGP qua aggregate 10.3.0.0/16
-TV,data0 (alt),L15,10.2.11.10,24,255.255.255.0,10.2.11.0,10.2.11.255,10.2.11.1,10.2.11.1,none,IGP; BGP qua aggregate 10.2.0.0/16
-TV,data0 (alt),L16,10.2.12.10,24,255.255.255.0,10.2.12.0,10.2.12.255,10.2.12.1,10.2.12.1,none,IGP; BGP qua aggregate 10.2.0.0/16

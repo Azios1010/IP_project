@@ -103,8 +103,12 @@ F3 **không** dùng địa chỉ trên L04: nếu dùng 10.255.27.x thì luôn �
 | R7 | lo | LOOPBACK | 10.3.255.7 | 32 | 255.255.255.255 | 10.3.255.7 | - | - | - | OSPF advertised | IGP; BGP qua aggregate 10.3.0.0/16 |
 | R8 | lo | LOOPBACK | 10.3.255.8 | 32 | 255.255.255.255 | 10.3.255.8 | - | - | - | OSPF advertised | IGP; BGP qua aggregate 10.3.0.0/16 |
 | R9 | lo | LOOPBACK | 10.3.255.9 | 32 | 255.255.255.255 | 10.3.255.9 | - | - | - | OSPF advertised | IGP; BGP qua aggregate 10.3.0.0/16 |
-| TV | data0 (alt) | L15 | 10.2.11.10 | 24 | 255.255.255.0 | 10.2.11.0 | 10.2.11.255 | 10.2.11.1 | 10.2.11.1 | none | IGP; BGP qua aggregate 10.2.0.0/16 |
-| TV | data0 (alt) | L16 | 10.2.12.10 | 24 | 255.255.255.0 | 10.2.12.0 | 10.2.12.255 | 10.2.12.1 | 10.2.12.1 | none | IGP; BGP qua aggregate 10.2.0.0/16 |
+
+Bảng trên là **baseline** (TV ở TV-R5). Các địa chỉ thay thế của TV có nguồn chuẩn là [tv_profiles.csv](../../topology/tv_profiles.csv); interface luôn là `data0`. Chi tiết: [13](../protocols/13_MULTICAST_DESIGN.md).
+
+## Static route phục vụ RPF
+
+R1, R3, R8, R9 có static `10.2.0.0/16` trỏ về router biên của ISP mình ([13](../protocols/13_MULTICAST_DESIGN.md)).
 
 ## Kiểm chứng
 

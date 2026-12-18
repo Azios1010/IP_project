@@ -38,6 +38,18 @@ R4 nhận route ISP1 qua eBGP; R6 nhận route ISP2. Gói từ ISP1 sang ISP2 đ
 
 Một aggregate mỗi AS: bảng BGP chỉ 3 prefix, dễ giải thích; TV dời trong 10.2/16 không đổi BGP; loopback cho F3/F4 và RP được bao phủ. Trade-off: không điều khiển được policy theo từng LAN.
 
+## Aggregate khi mất một LAN (TC-BGP-04)
+
+Ví dụ tắt `lan0` trên R1 (mất 10.1.1.0/24):
+
+| Giai đoạn | R2 | AS khác | PC1 | PC2 |
+|---|---|---|---|---|
+| Bình thường | /24 qua RIP + static 10.1/16 Null0 | thấy 10.1.0.0/16 | tới được | tới được |
+| LAN1 lỗi | mất /24; gói đến 10.1.1.10 khớp /16 → Null0 | **vẫn** thấy 10.1.0.0/16 | không tới được | tới được |
+| Khôi phục | /24 trở lại, longest prefix match thắng /16 | không đổi | tới được | tới được |
+
+Route aggregate phản ánh **reachability của control plane**, không bảo đảm host còn sống. Null0 giữ aggregate ổn định và drop sạch phần không tồn tại. Chấp nhận trade-off này thay vì quảng bá từng /24. Thời gian RIP rút route `[PENDING RUNTIME VERIFICATION]`.
+
 ## Import/export policy
 
 | Neighbor | Export cho phép | Import cho phép |

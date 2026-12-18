@@ -4,56 +4,32 @@
 
 | Member A | Member B |
 |---|---|
-| VirtualBox automation, provisioning, golden | VPN, multicast |
-| Management network | QoS, traffic generation, đo hiệu năng |
-| IP addressing, IGP, BGP, peering | **Test runner, evidence collector, resource monitor** |
-| Routing integration tests | Tái tạo trên máy 2, test MC/QoS |
+| VirtualBox, golden, management, bootstrap | Test framework, evidence, resource monitor |
+| SSH executor, config assembly, deploy | Traffic profiles, multicast |
+| IP, RIP, OSPF, BGP, peering | QoS, đo hiệu năng, VPN |
 
-**Cân bằng:** nếu chia theo giao thức thuần thì A dồn việc ở đầu còn B phải chờ. Vì vậy test framework và resource monitor chuyển sang B (làm song song khi chưa có mạng), và B thử trước pimd/tc trên topology nhỏ (2 router + 2 host) ngay khi có golden. Việc chung: review kiến trúc, integration, tài liệu, demo, **mỗi người phải giải thích được phần của người kia**.
+B nhận test framework để làm được ngay khi chưa có VM. Task chi tiết: [A](MEMBER_A_TASKS.md), [B](MEMBER_B_TASKS.md). Ownership: [AGENTS.md](../AGENTS.md). Interface và schema: [SHARED_CONTRACT](SHARED_CONTRACT.md). Git: [CONTRIBUTING](../CONTRIBUTING.md). Việc chung: review, integration, tài liệu, demo; mỗi người giải thích được phần của người kia.
 
-## Ownership
-
-| Đường dẫn | Owner |
-|---|---|
-| `scripts/virtualbox/`, `scripts/deployment/`, `scripts/routing/`, `configs/routers/` (IGP/BGP), `tests/connectivity/`, `tests/routing/`, `tests/peering/` | A |
-| `scripts/multicast/`, `scripts/vpn/`, `scripts/qos/`, `configs/services/`, template PIM/VPN/tc, `tests/multicast/`, `tests/qos/`, `results/` schema | B |
-| `topology/*.csv`, `docs/architecture/05`, `06`, `docs/DECISION_LOG.md`, root README/AGENTS | **Chung: PR cần cả hai** |
-| `report/`, `docs/defense/` | theo mục, review chéo |
-
-## Shared interfaces (chốt trước khi song song)
-
-| Interface | Định nghĩa |
-|---|---|
-| Device names, Link ID, scenario ID | `topology/*.csv` |
-| Interface ID | `mgmt0`, `to-rN`, `lan0`, `tv0`, `data0` |
-| IP, ASN | 05, devices.csv |
-| Management access | SSH key, IP ở 05, user lab (từ local config) |
-| Config format | template + biến từ CSV; output theo VM trong `.local/rendered/<device>/` |
-| Test ID | 18 |
-| Evidence format | `results/<run-id>/<TC-id>/result.json` gồm `tc, scenario, started, status, commands, metrics`; output thô ở `results/raw/` (ignore) |
-| Module boundary | FRR config chia file theo phần (base, igp, bgp do A; pim do B); deployer của A ghép |
-
-**File phải thống nhất trước:** 5 CSV, 05, 06, schema evidence, quy ước template FRR.
-
-## Branch và PR
-
-`main`, `feature/virtualbox`, `routing`, `peering`, `vpn`, `multicast`, `qos`, `testing`, `report`. Chưa tạo branch nào. PR nhỏ, người kia review, ghi test đã chạy (hoặc "chưa chạy"); không force push.
+Branch thiết kế hiện tại là `feature/architecture` trên GitHub; các branch khác tạo khi bắt đầu task.
 
 ## Integration checkpoints
 
-| CP | Khi | Điều kiện |
-|---|---|---|
-| CP0 | sau Phase 1 | cả hai đọc và duyệt CSV/05/06 |
-| CP1 | golden xong | cả hai import được, TC-ENV-02/03 PASS |
-| CP2 | baseline routing | TC-E2E-01 PASS, B bắt đầu trên topology thật |
-| CP3 | multicast | TC-MC + regression routing |
-| CP4 | QoS | TC-QOS + regression MC |
-| CP5 | demo | TC-OFF-01 trên cả hai máy |
+| CP | Output A | Output B | Joint acceptance | Blocking | Evidence | Exit |
+|---|---|---|---|---|---|---|
+| CP0 Architecture freeze | contract, CSV | review, câu hỏi | TC-TOP-01 (review tay) | B chưa duyệt | PR review | merge `feature/architecture` |
+| CP1 Environment | guest audit, chỗ đặt | audit laptop B | TC-ENV-01..03 | quyền boot, tải gói | tóm tắt sạch | hai máy đủ điều kiện hoặc có profile |
+| CP2 Golden | golden + checksum | kiểm pimd, iperf, tc | TC-ENV-04, TC-BOOT-01..04 | thiếu gói, NIC 5 | log | B import được |
+| CP3 Management | provision, bootstrap | runner chạy live đầu tiên | TC-MGMT-01, TC-REP-02 | DHCP, RAM | run manifest | 14 VM SSH được |
+| CP4 Baseline routing | IP, IGP, BGP | suite routing trong runner | TC-IP-01, TC-IP-02, TC-E2E-01 | cấu hình | RIB, traceroute | mốc 7 |
+| CP5 BGP policy | peering, failover | evidence | TC-POL-01..04, TC-FO-01 | — | BGP table | đường đúng scenario |
+| CP6 Multicast | static RPF, deploy fragment | PIM, sender/receiver | TC-MC-*, chạy lại E2E | pimd | mroute, log | mốc 9 |
+| CP7 QoS | scenario đường đi | shaper, đo | TC-QOS-*, chạy lại MC | CPU, sch_htb | counter, report | mốc 10 |
+| CP8 VPN (nếu xác nhận) | tích hợp deploy | tunnel, IPsec | TC-VPN-* | giảng viên | capture, SA | mốc 8 đủ |
+| CP9 Full integration | regression | regression máy B | mọi P0, TC-REP-01 | lệch máy | summary | hai máy PASS core |
+| CP10 Offline demo | tổng duyệt | tổng duyệt | TC-OFF-01 | — | video, log | sẵn sàng |
 
-## Hai coding agent trên hai laptop
+VPN (CP8) có thể làm ngay sau CP5 nếu đã được xác nhận; số thứ tự không phải thứ tự bắt buộc. Lịch và đồ thị dependency: [20](20_IMPLEMENTATION_ROADMAP.md).
 
-- Mỗi agent đọc `AGENTS.md`, 19, CSV trước khi làm; chỉ sửa thư mục của mình trong task.
-- Đổi interface chung: **đề xuất bằng PR riêng**, không sửa kèm trong feature.
-- Không đoán trạng thái máy bên kia; mọi giả định ghi vào OPEN_QUESTIONS.
-- Kết quả phải kèm evidence; "code chạy được" không bằng "test PASS".
-- Kiểm tra Git root trước thao tác Git (máy có thể có repo cha); không push khi chưa được yêu cầu.
+## Hai coding agent
+
+Mỗi agent đọc AGENTS.md và contract, làm một task ID trên branch riêng, chỉ sửa thư mục của owner. Đổi interface chung bằng PR riêng. Không đoán trạng thái máy bên kia.

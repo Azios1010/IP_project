@@ -24,3 +24,11 @@ Status: ACCEPTED (tự quyết bằng lập luận), PROVISIONAL (chờ kiểm c
 | D-18 | RAM | A, B, C | 512 MiB đồng loạt rồi mới giảm | chưa đo | ~2 GiB dư | PROVISIONAL | TC-RES-01 |
 | D-19 | Source of truth | md; csv | như docs/README | theo yêu cầu đề | phải đồng bộ | ACCEPTED | — |
 | D-20 | Automation | PowerShell; Python | Python CLI | dễ tái lập, SSH tốt | cần dependency SSH | PROVISIONAL | đóng gói offline |
+| D-21 | QoS experiment | một profile; hai profile | profile A (bảo vệ) và B (phân bổ) | A không chứng minh được 7M | 2 lần đo | ACCEPTED | số đo |
+| D-22 | Đối chứng QoS | đổi nhiều biến; một biến | QOS-BASE và QOS-HTB cùng pfifo, cùng queue budget; FQ-CoDel tách riêng | so sánh công bằng | thêm cấu hình optional | ACCEPTED | — |
+| D-23 | Bootstrap | DHCP generic; console; GuestControl | DHCP theo name glob, chỉ cắm cable mgmt | không cần biết tên/MAC | cần DHCP server host-only | PROVISIONAL | TC-BOOT |
+| D-24 | SSH trên golden chia sẻ | key trong image; password SSH; cá nhân hóa local | cá nhân hóa local rồi niêm phong | không phát tán key | thêm một bước | ACCEPTED | — |
+| D-25 | RPF access router | default; static | static 10.2.0.0/16 | bớt phụ thuộc FRR | thêm 4 dòng config | ACCEPTED | TC-MC-08 |
+| D-26 | Dời TV | hot; cold | tắt TV rồi đổi NIC | tái lập được | có downtime | ACCEPTED | — |
+| D-27 | Cấu hình FRR chung | một file; fragment | fragment theo owner + assembler | tránh xung đột | phải viết assembler | ACCEPTED | `vtysh` check |
+| D-28 | Evidence public | commit kết quả; 3 tầng | raw local, sanitized, summary | repo public | bước sanitize | ACCEPTED | — |

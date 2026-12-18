@@ -51,10 +51,12 @@ Linked clone phụ thuộc parent disk: xóa hoặc dời golden là hỏng cả
 |---|---|
 | Disk trống tối thiểu trên ổ chứa clone để provision/start | 8 GiB |
 | Cảnh báo / dừng | 6 GiB / 5 GiB |
-| RAM trống trước full startup | ≥ 10 GiB |
+| RAM trống trước full startup | ≥ assigned + overhead + 1.5 GiB = **10.6 GiB** (ước lượng; tính lại sau TC-RES-01) |
 | RAM trống khi đang chạy | ≥ 1.5 GiB |
 
 ## Startup, chế độ, shutdown
+
+Nguồn chuẩn của profile: [resource_profiles.csv](../../topology/resource_profiles.csv).
 
 Thứ tự start (mỗi đợt tối đa 3, chờ SSH sẵn sàng): R5, R4, R6 → R2, R7 → R1, R3, R8 → R9, TV → PC1–PC4.
 
@@ -62,7 +64,7 @@ Thứ tự start (mỗi đợt tối đa 3, chờ SSH sẵn sàng): R5, R4, R6 �
 |---|---|---:|
 | `igp` | R1–R3, PC1, PC2 | 2.5 GiB |
 | `bgp` | 9 router | 4.5 GiB |
-| `multicast` | 9 router, TV, PC1, PC3 | 6.0 GiB |
+| `multicast` | 9 router, TV, 4 PC (TC-MC-02/03 cần đủ receiver) | 7.0 GiB |
 | `full` | 14 | 7.0 GiB |
 
 Shutdown: PC, TV → router biên ngoài → Tier 1; ACPI, chờ `poweroff`, không force tự động.

@@ -50,7 +50,7 @@ Mục tiêu: mô tả thiết bị, link và các scenario topology. Phạm vi: 
 | L15 | R4 | TV | server-lan-alt | TV vị trí thay thế (OPTIONAL) |
 | L16 | R6 | TV | server-lan-alt | TV vị trí thay thế (OPTIONAL) |
 
-Kiểm đếm: 9 link router–router (L01–L09), 4 link PC (L10–L13), 1 link TV mặc định (L14) = 14 link, 28 endpoint. L15, L16 không phải link dư giữa router: đó là hai LAN dự phòng để **dời vị trí** TV; TV chỉ có một data NIC nên tại một thời điểm chỉ nằm ở một trong L14/L15/L16.
+Kiểm đếm: 9 link router–router (L01–L09), 4 link PC (L10–L13), 1 link TV mặc định (L14) = 14 link, 28 endpoint. L15, L16 không phải link dư giữa router: đó là hai LAN dự phòng để **dời vị trí** TV ([tv_profiles.csv](../../topology/tv_profiles.csv)); TV chỉ có một data NIC nên tại một thời điểm chỉ nằm ở một trong L14/L15/L16.
 
 ## Scenario
 

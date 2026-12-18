@@ -50,7 +50,7 @@ Xây một backbone Internet giả lập trên VirtualBox gồm 3 AS, chứng mi
 | # | Câu hỏi | Giả định tạm |
 |---|---|---|
 | Q1 | VPN giữa thực thể nào, có bắt buộc mã hóa, công nghệ nào? | GRE over IPsec giữa LAN PC1 và PC3 ([12](../protocols/12_VPN_DESIGN.md)) |
-| Q2 | Mức băng thông "đảm bảo" và capacity đường truyền? | C=20 Mbps, F1=F2=7 Mbps ([14](../protocols/14_QOS_DESIGN.md)) |
+| Q2 | Mức băng thông "đảm bảo" và capacity đường truyền? | C=20 Mbps, F1=F2 class rate 7 Mbps, hai traffic profile ([14](../protocols/14_QOS_DESIGN.md)) |
 | Q3 | Bắt buộc iperf2 hay iperf3? Multicast có được dùng công cụ khác? | iperf2 |
 | Q4 | "Nguồn thay đổi" là đổi IP, đổi vị trí hay cả hai? | Cả hai |
 | Q5 | Có yêu cầu RIPng/IPv6 hay chỉ IPv4? | Chỉ IPv4, RIPv2 |

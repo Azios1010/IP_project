@@ -1,5 +1,7 @@
 # Tài liệu thiết kế
 
+**Người mới:** đọc [START_HERE](START_HERE.md). Phối hợp: [TEAM_HANDOFF](TEAM_HANDOFF.md), [SHARED_CONTRACT](SHARED_CONTRACT.md), [việc của Member A](MEMBER_A_TASKS.md), [việc của Member B](MEMBER_B_TASKS.md), prompt cho coding agent ở [prompts/](prompts/). Review: [PHASE_1_2_REVIEW](PHASE_1_2_REVIEW.md).
+
 Trạng thái: **thiết kế (Phase 1)**. Chưa triển khai, chưa có kết quả test. Đọc theo thứ tự.
 
 | # | Tài liệu | Nội dung |
@@ -34,7 +36,8 @@ Phụ trợ: [Decision log](DECISION_LOG.md), [Open questions](OPEN_QUESTIONS.md
 | Địa chỉ IP | 05 | [addressing.csv](../topology/addressing.csv) |
 | NIC mapping | 06 | [interfaces.csv](../topology/interfaces.csv) |
 | Thiết bị, link | [devices.csv](../topology/devices.csv), [links.csv](../topology/links.csv) | bảng ở 04 |
-| Scenario | [scenarios.csv](../topology/scenarios.csv) | bảng ở 11, 14 |
+| Scenario | [scenarios.csv](../topology/scenarios.csv) | bảng ở 11, 12, 13, 14 |
+| TV profile, QoS class, service, resource profile | [tv_profiles](../topology/tv_profiles.csv), [qos_classes](../topology/qos_classes.csv), [services](../topology/services.csv), [resource_profiles](../topology/resource_profiles.csv) | bảng ở 07, 13, 14 |
 
 Sửa một bên thì sửa bên kia trong cùng PR.
 

@@ -13,7 +13,9 @@ Mục tiêu: laptop thứ hai dựng lại được. **`git clone` chưa đủ**
 1. Người dựng xuất golden **đã khử thông tin** thành OVA.
 2. Ghi `golden-vX`, SHA-256, kích thước, phiên bản VirtualBox vào `docs/deployment/`.
 3. Chuyển bằng ổ USB NTFS/exFAT (FAT32 giới hạn 4 GiB/file). Không yêu cầu cloud.
-4. Máy nhận: kiểm tra checksum → import → tạo snapshot `golden` → tạo linked clone **tại chỗ**.
+4. Máy nhận: kiểm tra checksum → import → **cá nhân hóa local** (console: thêm public key của mình, niêm phong lại identity, xem [08](../architecture/08_MANAGEMENT_NETWORK.md)) → snapshot `golden-local` → linked clone **tại chỗ**.
+
+OVA chia sẻ không chứa public key hay private key của ai.
 
 Không gửi differencing VDI: nó vô dụng nếu thiếu parent đúng UUID. Kích thước OVA: chưa biết.
 
@@ -30,12 +32,12 @@ Lịch sử shell, SSH key và `authorized_keys`, host key, machine-id, log, cac
 | RAM/disk yếu hơn | resource profile (`full`, `bgp`, `multicast`) |
 | Host-only subnet xung đột | đổi prefix trong local config, render lại |
 | Không có VBS | hiệu năng khác; kết quả QoS phải đo lại trên máy đó |
-| SSH key | mỗi người tự sinh; bootstrap nạp public key |
-| Chạy bootstrap khi image không chứa key của mình | đăng nhập console bằng mật khẩu lab (trao đổi ngoài Git) rồi thêm key |
+| SSH key | mỗi người tự sinh; nạp public key ở bước cá nhân hóa golden |
+| Mật khẩu console của account lab | trao đổi ngoài Git |
 
 ## Quy trình
 
-`clone repo → điền .local/config → doctor → validate → import golden → provision → start → deploy → test core → stop`.
+`clone repo → điền .local/config → doctor → validate → import golden → cá nhân hóa → provision → start → bootstrap → deploy → test core → stop`.
 
 ## Validation sau triển khai
 

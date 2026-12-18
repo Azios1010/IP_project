@@ -1,0 +1,7 @@
+class_id,flow,src_device,src_ip,dst_device,dst_ip,protocol,dst_port,rate_mbit,ceil_mbit,prio,queue_limit_pkts,offered_a_mbit,offered_b_mbit
+1:10,control,-,-,-,-,-,-,1,20,0,50,-,-
+1:20,F1,PC1,10.1.1.10,PC3,10.3.1.10,udp,5001,7,20,1,50,6,10
+1:30,F2,PC2,10.1.2.10,PC4,10.3.2.10,udp,5002,7,20,1,50,6,10
+1:40,F3,R2,10.1.255.2,R7,10.3.255.7,udp,5003,2,20,2,40,15,15
+1:50,F4,R4,10.2.255.4,R6,10.2.255.6,udp,5004,2,20,2,40,15,15
+1:60,default,-,-,-,-,-,-,1,20,3,20,-,-

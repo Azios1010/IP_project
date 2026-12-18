@@ -45,7 +45,7 @@ Peering mặc định đã ngắn hơn (AS_PATH 65020 so với 65000 65020), nê
 
 ## Áp dụng và chuyển scenario
 
-Đổi route-map rồi `clear bgp ... soft in`; bật/tắt bằng `neighbor X shutdown`. Lỗi SC-P3: ngắt cable ảo NIC của R2 hoặc down interface. Với Internal Network, đầu kia có thể không mất carrier, nên phát hiện bằng hold timer (tối đa ~9s) `[PENDING đo]`.
+Đổi route-map rồi `clear bgp ... soft in`; bật/tắt bằng `neighbor X shutdown`. Lỗi SC-P3: ngắt cable ảo **cả hai đầu** (NIC 5 của R2 và R7). Không dựa vào việc đầu kia tự mất carrier trên Internal Network; chậm nhất hold timer (~9s) phát hiện `[PENDING đo]`. SC-P4: nối lại cả hai.
 
 ## Chống transit ngoài ý muốn
 

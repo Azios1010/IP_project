@@ -70,7 +70,7 @@ Cột Logical interface = Guest interface sau khi đổi tên.
 | TV | 1 | mgmt0 | mgmt0 | hostonly | - | Windows host | 05: TV/mgmt0 | quản trị |
 | TV | 2 | data0 | data0 | intnet | ipn-L14 | R5 | 05: TV/data0 | TV mặc định |
 
-TV dùng một data NIC (slot 2), đổi Internal Network giữa ipn-L14/L15/L16 khi dời nguồn. R4, R6 có sẵn NIC `tv0` từ lúc provision.
+TV dùng một data NIC (slot 2, logical `data0`), đổi Internal Network giữa ipn-L14/L15/L16 khi dời nguồn theo [tv_profiles.csv](../../topology/tv_profiles.csv); bảng trên là baseline. R4, R6 có sẵn NIC `tv0` từ lúc provision.
 
 ## Số lượng NIC
 
@@ -81,7 +81,7 @@ TV dùng một data NIC (slot 2), đổi Internal Network giữa ipn-L14/L15/L16
 | R1, R3, R8, R9 | 2 | 3 | |
 | PC, TV | 1 | 2 | |
 
-`[PENDING VERIFICATION]` Theo hiểu biết chung, chipset PIIX3 cho tối đa 8 adapter và adapter 5 cấu hình bằng `VBoxManage`; chưa xác minh trên máy. Phải thử ở Phase 2 (TC-ENV-04) trước khi provision hàng loạt.
+Ba mức khác nhau: (1) **khả năng VirtualBox công bố**: tài liệu 7.2 cho cấu hình tối đa 8 adapter qua `VBoxManage` (theo review, chưa mở lại tài liệu); GUI chỉ hiện 4 tab không phải giới hạn; (2) **guest tương thích**: chưa biết; (3) **đã chạy thật**: chưa. `[PENDING RUNTIME VERIFICATION]` Phải thử ở Phase 2 (TC-ENV-04) trước khi provision hàng loạt.
 
 Phương án thay thế, theo thứ tự, **không bỏ link nào**:
 

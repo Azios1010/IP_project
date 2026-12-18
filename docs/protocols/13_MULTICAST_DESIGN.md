@@ -21,9 +21,9 @@ Trade-off: RP là điểm tập trung, static RP không tự dự phòng. BSR/An
 
 | Mục | Giá trị |
 |---|---|
-| Group | 239.1.1.1 (TV), 239.1.1.2 (test), UDP port 5500 |
+| Group | 239.1.1.1 (TV), 239.1.1.2 (test), UDP port 5500 (nguồn chuẩn: [services.csv](../../topology/services.csv)) |
 | RP | 10.2.255.5 (R5), cấu hình trên cả 9 router cho 239.0.0.0/8 |
-| Source | 10.2.10.10; đổi IP: 10.2.10.20; dời: 10.2.11.10 (R4), 10.2.12.10 (R6) |
+| Source | profile TV-R5, TV-R5-ALT, TV-R4, TV-R6 trong [tv_profiles.csv](../../topology/tv_profiles.csv) |
 | IGMP | trên lan0 của R1, R3, R8, R9; v3 mặc định với any-source join (v2 cũng chấp nhận được) |
 | PIM interface | mọi link router–router L01–L09, lan0, tv0 |
 | Last-hop router | R1, R3, R8, R9 |
@@ -32,7 +32,18 @@ Trade-off: RP là điểm tập trung, static RP không tự dự phòng. BSR/An
 
 Đặt RP ở R5 vì nằm giữa Tier 1 và được bao bởi 10.2/16. Khi TV ở R5, FHR trùng RP nên **không thấy PIM Register**; dời TV sang R4/R6 để trình diễn Register.
 
-Dời TV sang R4/R6 đòi hỏi đổi NIC **và** IP/gateway của chính TV (scenario controller áp một profile cho mỗi vị trí). Receiver và router không đổi cấu hình vì `tv0` trên R4, R6 đã bật OSPF passive và PIM sẵn.
+## Source mobility
+
+Hai bài test khác nhau:
+
+| | A. Đổi IP, cùng LAN (TV-R5 → TV-R5-ALT) | B. Dời router (TV-R5 → TV-R4/TV-R6) |
+|---|---|---|
+| Trạng thái VM | đang chạy | **tắt TV** (là một phần của scenario) |
+| Thao tác | đổi địa chỉ `data0`, khởi động lại sender bind địa chỉ mới | shutdown → đổi Internal Network của NIC slot 2 → boot → áp IP/gateway của profile → start sender |
+| Router, receiver | không đổi | không đổi (`tv0` đã sẵn OSPF passive và PIM) |
+| Reset | về TV-R5 | quy trình ngược về TV-R5 |
+
+Không có zero-downtime. Đo riêng: T_down (dừng sender cũ → ...), T_reconfig (đổi NIC), T_boot (boot đến SSH sẵn sàng), T_mcast (start sender → (S,G) tại last-hop), T_recover (start sender → gói đầu tại receiver). Tổng gián đoạn = từ gói cuối của nguồn cũ đến gói đầu của nguồn mới. Đổi NIC khi VM đang chạy (`controlvm`) là tùy chọn, chưa kiểm chứng.
 
 ## Level 2 — trạng thái
 
@@ -49,7 +60,7 @@ sequenceDiagram
   LH->>RP: PIM Join (*,G) theo RPF về RP (qua R7, R6)
   S->>RP: data (FHR đăng ký bằng PIM Register nếu FHR khác RP)
   RP->>LH: data theo shared tree
-  LH->>S: PIM Join (S,G) - chuyển SPT
+  LH->>RP: PIM Join (S,G) hop-by-hop về phía nguồn - chuyển SPT
   LH->>RP: Prune (S,G,rpt) nếu RPF khác
 ```
 
@@ -65,16 +76,30 @@ sequenceDiagram
 
 ## RPF và routing
 
-| Router | RPF về RP/nguồn (10.2/16) qua |
+**Quyết định:** không dựa vào default route cho RPF.
+
+| Phương án | Đánh giá |
 |---|---|
-| R2 | eBGP từ R4 |
-| R7 | eBGP từ R6 |
-| R1, R3, R8, R9 | **default route** |
-| R4, R6 | OSPF |
+| A. RPF qua default | Phụ thuộc hành vi nexthop tracking/pimd của từng phiên bản FRR; chỉ dùng nếu đã kiểm chứng |
+| **B. Static `10.2.0.0/16` trên R1, R3, R8, R9** `[DESIGN DECISION]` | Cùng next hop với default, không loop, không đụng connected/IGP/BGP; bớt một ẩn số |
 
-Vì ISP không quảng bá prefix Tier 1 cho nhau, 10.2/16 không bao giờ đi L04: **policy peering không thể làm hỏng RPF của nguồn Tier 1**.
+Có route unicast **chưa** bảo đảm PIM chạy: còn cần PIM neighbor trên interface RPF, kernel MFC và RP đúng. Mọi điều này `[PENDING RUNTIME VERIFICATION]` (TC-MC-08).
 
-`[PENDING VERIFICATION]` pimd phải resolve được RP/nguồn **qua default route** trên R1, R3, R8, R9; có thể cần `ip nht resolve-via-default` tùy profile FRR. Nếu không được: thêm static 10.2.0.0/16 trên bốn router này.
+### Ma trận RPF mong đợi (upstream interface)
+
+| Router | RP 10.2.255.5 | Nguồn TV-R5 | Nguồn TV-R4 | Nguồn TV-R6 | Route source |
+|---|---|---|---|---|---|
+| R1 | to-r2 | to-r2 | to-r2 | to-r2 | static |
+| R2 | to-r4 | to-r4 | to-r4 | to-r4 | eBGP 10.2/16 |
+| R3 | to-r2 | to-r2 | to-r2 | to-r2 | static |
+| R4 | to-r5 | to-r5 | tv0 | to-r5 | OSPF / connected |
+| R5 | local (RP) | tv0 | to-r4 | to-r6 | OSPF / connected |
+| R6 | to-r5 | to-r5 | to-r5 | tv0 | OSPF / connected |
+| R7 | to-r6 | to-r6 | to-r6 | to-r6 | eBGP 10.2/16 |
+| R8 | to-r7 | to-r7 | to-r7 | to-r7 | static |
+| R9 | to-r7 | to-r7 | to-r7 | to-r7 | static |
+
+TV-R5-ALT giống TV-R5. Ma trận **không đổi** ở baseline (SC-P0), ưu tiên peering (SC-P1), ưu tiên Tier 1 (SC-P2), bất đối xứng (SC-PA) và lỗi peering, vì 10.2/16 chỉ học từ Tier 1. Cột RP quyết định **shared tree (\*,G)**; cột nguồn quyết định **SPT (S,G)** và thay đổi khi nguồn dời.
 
 ## Một PIM domain, không MBGP/MSDP
 
@@ -92,7 +117,7 @@ Cả 3 AS dùng chung một RP. Unicast và multicast cùng topology nên RPF d�
 | M2 (TC-MC-02) | M1 | thêm PC4 | OIL R7 có 2 nhánh | nhân bản ở R7 | counters L07 không tăng gấp đôi | IGMP R9 |
 | M3 (TC-MC-03) | M2 | PC1, PC2 join | 4 receiver | nhân bản ở R5, R2, R7 | 4 log | R2 RPF |
 | M4 (TC-MC-04) | M3 | PC4 leave | prune tới R9 | còn 3 | mroute R9 rỗng | IGMP timer |
-| M5 (TC-MC-05) | M3 | đổi IP, rồi dời TV | (S,G) mới | theo FHR mới | S trong log đổi | FHR thiếu PIM/tv0 |
+| M5 (TC-MC-05) | M3 | đổi IP (A), rồi dời TV (B) | (S,G) mới | theo FHR mới | S trong log đổi | FHR thiếu PIM/tv0 |
 | M6 (TC-MC-06) | không receiver | TV phát | không forward xuống | chỉ tới FHR/RP | counters = 0 | join còn sót |
 | M7 (TC-MC-07) | M3 | đổi P0↔P1↔P2 | cây không đổi | không qua L04 | mroute trước/sau | RPF bị đổi |
 
