@@ -1,0 +1,15 @@
+# Stage 0: goes into the golden image as /etc/netplan/01-ipnet-bootstrap.yaml
+# Any ethernet NIC asks for DHCP; no default route, no DNS. Removed by `ipnet bootstrap`.
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    ipnet-bootstrap:
+      match:
+        name: "e*"
+      dhcp4: true
+      dhcp-identifier: mac
+      dhcp4-overrides:
+        use-routes: false
+        use-dns: false
+      optional: true
