@@ -6,7 +6,7 @@
 |---|---|---|
 | OQ-01 | Guest có FRR (gồm pimd) và iperf không? | guest verification |
 | OQ-02 | Nếu thiếu: có cho tải gói một lần khi dựng golden? | người dùng |
-| OQ-03 | Golden và clone đặt ở ổ nào? | người dùng |
+| OQ-03 | Golden và clone đặt ở ổ nào? Máy Member A: ổ D (D-17). Máy demo: chưa quyết | người dùng |
 
 ## Blocking specific features
 

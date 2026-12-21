@@ -20,7 +20,7 @@ Status: ACCEPTED (tự quyết bằng lập luận), PROVISIONAL (chờ kiểm c
 | D-14 | Công cụ tải | iperf2; iperf3 | iperf2 | multicast + unicast | — | PROVISIONAL | package |
 | D-15 | rp_filter router | 0, 1, 2 | 0 | đường bất đối xứng | giảm chống spoof (lab) | ACCEPTED | — |
 | D-16 | Base | dùng VM cũ; golden | golden riêng (full clone), linked clones | không đụng lab cũ | +~4.6 GiB | PROVISIONAL | FRR |
-| D-17 | Chỗ đặt | D; C | C | rộng hơn | dùng ổ hệ thống | PROVISIONAL | **người dùng** |
+| D-17 | Chỗ đặt golden và clone (máy Member A) | D; C | D | người dùng quyết 2026-12-21; máy này chỉ cấu hình, không demo | ổ chật hơn (đo 2026-12-21: D trống ~20 GiB) | ACCEPTED | máy demo quyết riêng |
 | D-18 | RAM | A, B, C | 512 MiB đồng loạt rồi mới giảm | chưa đo | ~2 GiB dư | PROVISIONAL | TC-RES-01 |
 | D-19 | Source of truth | md; csv | như docs/README | theo yêu cầu đề | phải đồng bộ | ACCEPTED | — |
 | D-20 | Automation | PowerShell; Python | Python CLI | dễ tái lập, SSH tốt | cần dependency SSH | PROVISIONAL | đóng gói offline |
