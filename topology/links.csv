@@ -1,0 +1,17 @@
+link_id,endpoint_a,endpoint_b,subnet,type,intnet,optional,purpose
+L01,R1,R2,10.1.12.0/30,intra-AS,ipn-L01,no,ISP1 core
+L02,R2,R3,10.1.23.0/30,intra-AS,ipn-L02,no,ISP1 core
+L03,R2,R4,10.255.24.0/30,inter-AS,ipn-L03,no,ISP1 - Tier 1
+L04,R2,R7,10.255.27.0/30,peering,ipn-L04,yes,Direct peering (bật/tắt)
+L05,R4,R5,10.2.45.0/30,intra-AS,ipn-L05,no,Tier 1 core
+L06,R5,R6,10.2.56.0/30,intra-AS,ipn-L06,no,Tier 1 core
+L07,R6,R7,10.255.67.0/30,inter-AS,ipn-L07,no,Tier 1 - ISP2
+L08,R7,R8,10.3.78.0/30,intra-AS,ipn-L08,no,ISP2 core
+L09,R7,R9,10.3.79.0/30,intra-AS,ipn-L09,no,ISP2 core
+L10,R1,PC1,10.1.1.0/24,lan,ipn-L10,no,Home/Office 1
+L11,R3,PC2,10.1.2.0/24,lan,ipn-L11,no,Home/Office 2
+L12,R8,PC3,10.3.1.0/24,lan,ipn-L12,no,Home/Office 3
+L13,R9,PC4,10.3.2.0/24,lan,ipn-L13,no,Home/Office 4
+L14,R5,TV,10.2.10.0/24,server-lan,ipn-L14,no,TV mặc định
+L15,R4,TV,10.2.11.0/24,server-lan-alt,ipn-L15,yes,TV vị trí thay thế (OPTIONAL)
+L16,R6,TV,10.2.12.0/24,server-lan-alt,ipn-L16,yes,TV vị trí thay thế (OPTIONAL)

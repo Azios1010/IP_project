@@ -1,59 +1,74 @@
-# Thiết kế mạng IP — bài tập lớn (IP_prj)
+# IP Network Design Lab
 
-Project nhóm 2 người.
+Thiết kế và demo offline một mạng nhiều Autonomous System trên VirtualBox. Bài tập lớn môn **Thiết kế mạng IP**, nhóm 2 người.
 
-> **Trạng thái:** chưa triển khai. Chưa xác minh đầy đủ khả năng của guest OS. Chưa có kết quả test thực tế.
+> **Trạng thái:** giai đoạn thiết kế. Chưa có code, máy ảo hay kết quả test. Chưa giao thức nào được chạy.
 
 ## Mục tiêu
 
-Thiết kế, triển khai và demo offline một mạng IP nhiều Autonomous System.
+3 AS (2 ISP, 1 Tier 1), 9 router, 4 PC, 1 TV server; IGP + BGP; direct peering có policy; multicast Internet TV với nguồn thay đổi được; QoS bảo đảm băng thông; VPN (yêu cầu đang chờ làm rõ).
 
-| Thành phần | Yêu cầu |
-|---|---|
-| Autonomous System | 3 AS: 2 ISP và 1 Tier 1 làm trung gian |
-| Router | 9 (mỗi AS 3 router) |
-| Đầu cuối | 4 PC (mỗi ISP kết nối 2 mạng Home/Office) |
-| Server | 1 Internet TV Server thuộc Tier 1 (vị trí kết nối chưa quyết định) |
-| IGP | ISP 1: RIP; ISP 2: OSPF; Tier 1: OSPF |
-| EGP | BGP giữa các AS |
-| Peering | Direct peering giữa hai ISP và BGP policy |
-| VPN | **Đang chờ xác nhận yêu cầu chi tiết** |
-| Multicast | Internet TV, nguồn phát không biết trước và có thể thay đổi |
-| QoS | 4 luồng iperf đồng thời: PC1→PC3, PC2→PC4, R2→R7, R4→R6; đảm bảo băng thông cho PC1→PC3 và PC2→PC4 |
-| Khác | Demo offline; tái tạo được trên laptop thứ hai qua Git |
+## Kiến trúc
 
-## Môi trường dự kiến
+```mermaid
+graph LR
+  subgraph ISP1["ISP1 AS65010 RIPv2"]
+    PC1 --- R1 --- R2 --- R3 --- PC2
+  end
+  subgraph T1["Tier 1 AS65000 OSPF + iBGP"]
+    R4 --- R5 --- R6
+    R5 --- TV
+  end
+  subgraph ISP2["ISP2 AS65020 OSPF"]
+    PC3 --- R8 --- R7 --- R9 --- PC4
+  end
+  R2 --- R4
+  R6 --- R7
+  R2 -. peering .- R7
+```
 
-Oracle VirtualBox trên Windows. Guest OS và routing software sẽ chốt sau khi xác minh guest. VM image không nằm trong repository.
+Công nghệ dự kiến: Oracle VirtualBox, Ubuntu 20.04, FRRouting, PIM-SM, Linux Traffic Control (HTB), GRE over IPsec (tạm), Python.
 
-## Cấu trúc repository
+## Mốc điểm
+
+| Mốc | Nội dung | Trạng thái |
+|---|---|---|
+| 7 | Topology, IGP, BGP, ping | đã thiết kế |
+| 8 | Peering, BGP policy, VPN | đã thiết kế (VPN tạm) |
+| 9 | Multicast | đã thiết kế |
+| 10 | QoS | đã thiết kế |
+
+## Bắt đầu
+
+1. [docs/START_HERE.md](docs/START_HERE.md)
+2. [docs/TEAM_HANDOFF.md](docs/TEAM_HANDOFF.md)
+3. [docs/SHARED_CONTRACT.md](docs/SHARED_CONTRACT.md)
+4. [docs/MEMBER_A_TASKS.md](docs/MEMBER_A_TASKS.md) hoặc [docs/MEMBER_B_TASKS.md](docs/MEMBER_B_TASKS.md)
+5. [Mục lục tài liệu](docs/README.md)
+
+Chưa có lệnh nào để chạy lab. CLI `ipnet` mới được thiết kế.
+
+## Cấu trúc
 
 | Thư mục | Nội dung |
 |---|---|
-| `docs/requirements/` | Yêu cầu đề bài |
-| `docs/architecture/` | Thiết kế tổng thể |
-| `docs/protocols/` | Giải thích giao thức |
-| `docs/deployment/` | Cách dựng môi trường |
-| `docs/defense/` | Ghi chú ôn tập và bảo vệ |
-| `topology/` | Mô tả topology |
-| `configs/` | Cấu hình router, host, service |
-| `scripts/` | virtualbox, deployment, routing, multicast, vpn, qos |
-| `tests/` | connectivity, routing, peering, multicast, qos |
-| `results/` | Kết quả test (`results/raw/` không commit) |
-| `report/` | Báo cáo |
+| `docs/` | yêu cầu, kiến trúc, giao thức, triển khai, prompt |
+| `topology/` | đặc tả CSV (nguồn chuẩn) |
+| `configs/`, `scripts/`, `tests/` | chỗ cho implementation |
+| `results/` | chỉ evidence đã làm sạch |
+| `report/` | báo cáo |
 
-Quy tắc làm việc: [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+## Quy trình
 
-## Các phase dự kiến
+Feature branch → Pull Request → review chéo → `main`. Xem [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md).
 
-| Phase | Nội dung | Trạng thái |
-|---|---|---|
-| 0 | Audit môi trường (báo cáo lưu local, không commit) | Đã xong; guest audit chưa làm |
-| 0.6 | Kiểm tra an toàn Git, khởi tạo repository | Đã xong |
-| 1 | Xác minh guest, thiết kế topology và IP plan | Chưa |
-| 2 | Base VM và 14 máy ảo | Chưa |
-| 3 | IP, RIP, OSPF, BGP | Chưa |
-| 4 | Peering policy và VPN | Chưa |
-| 5 | Multicast | Chưa |
-| 6 | QoS | Chưa |
-| 7 | Kiểm thử tổng thể, báo cáo, chuẩn bị bảo vệ | Chưa |
+## Giới hạn đã biết
+
+- Phần mềm trong guest chưa được xác minh; NIC thứ 5 chưa thử.
+- 14 VM trên laptop ~16 GiB RAM là sát giới hạn.
+- Một PIM domain xuyên 3 AS là đơn giản hóa so với Internet thật.
+- VM image không nằm trong repository.
+
+## Đích demo
+
+Chạy toàn bộ trên một laptop, không cần Internet: [kịch bản demo](docs/deployment/17_OFFLINE_DEMO.md).

@@ -1,0 +1,12 @@
+{
+  "_comment": "Copy to .local/config.json. Never put passwords or private keys here.",
+  "lab_id": "ipn-lab",
+  "vboxmanage": "",
+  "vm_dir": "D:/ipnet-vms",
+  "golden_vm": "ipn-golden",
+  "golden_snapshot": "golden-local",
+  "hostonly_adapter": "VirtualBox Host-Only Ethernet Adapter",
+  "nic_type": "virtio",
+  "ssh_user": "ipnet",
+  "ssh_key": "~/.ssh/ipnet_ed25519"
+}

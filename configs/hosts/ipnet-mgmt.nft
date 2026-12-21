@@ -1,0 +1,17 @@
+#!/usr/sbin/nft -f
+# mgmt0 carries only SSH from the Windows host; nothing is forwarded to or from it.
+table inet ipnet_mgmt
+delete table inet ipnet_mgmt
+table inet ipnet_mgmt {
+    chain input {
+        type filter hook input priority 0; policy accept;
+        iifname "mgmt0" ct state established,related accept
+        iifname "mgmt0" ip saddr $HOST_IP tcp dport 22 accept
+        iifname "mgmt0" drop
+    }
+    chain forward {
+        type filter hook forward priority 0; policy accept;
+        iifname "mgmt0" drop
+        oifname "mgmt0" drop
+    }
+}

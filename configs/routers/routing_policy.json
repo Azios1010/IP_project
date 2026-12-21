@@ -1,0 +1,27 @@
+{
+  "_source": "docs/protocols/09_IGP_DESIGN.md, 10_BGP_DESIGN.md, 11_PEERING_POLICY.md",
+  "bgp_timers": [3, 9],
+  "ospf_cost": 10,
+  "aggregates": {"65010": "10.1.0.0/16", "65000": "10.2.0.0/16", "65020": "10.3.0.0/16"},
+  "default_originate": {"R2": "default-information originate", "R7": "default-information originate always"},
+  "rpf_static": {"prefix": "10.2.0.0/16", "routers": ["R1", "R3", "R8", "R9"]},
+  "peering_link": "L04",
+  "ebgp": {
+    "R2": [
+      {"peer": "R4", "link": "L03", "relation": "transit", "import": ["10.2.0.0/16", "10.3.0.0/16"], "export": ["10.1.0.0/16"]},
+      {"peer": "R7", "link": "L04", "relation": "peer", "import": ["10.3.0.0/16"], "export": ["10.1.0.0/16"]}
+    ],
+    "R4": [
+      {"peer": "R2", "link": "L03", "relation": "customer", "import": ["10.1.0.0/16"], "export": ["10.2.0.0/16", "10.3.0.0/16"]}
+    ],
+    "R6": [
+      {"peer": "R7", "link": "L07", "relation": "customer", "import": ["10.3.0.0/16"], "export": ["10.2.0.0/16", "10.1.0.0/16"]}
+    ],
+    "R7": [
+      {"peer": "R6", "link": "L07", "relation": "transit", "import": ["10.1.0.0/16", "10.2.0.0/16"], "export": ["10.3.0.0/16"]},
+      {"peer": "R2", "link": "L04", "relation": "peer", "import": ["10.1.0.0/16"], "export": ["10.3.0.0/16"]}
+    ]
+  },
+  "ibgp_mesh": ["R4", "R5", "R6"],
+  "next_hop_self": ["R4", "R6"]
+}

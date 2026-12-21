@@ -1,0 +1,13 @@
+key,value,note
+mcast_group_tv,239.1.1.1,Internet TV
+mcast_group_test,239.1.1.2,group kiểm thử
+mcast_udp_port,5500,
+mcast_ttl,16,
+pim_rp_address,10.2.255.5,loopback R5
+pim_rp_range,239.0.0.0/8,
+qos_capacity_mbit,20,shaper tại bottleneck
+qos_udp_payload_bytes,1470,
+qos_base_data_queue_pkts,200,bằng tổng queue_limit của các data class
+vpn_overlay,172.16.0.0/30,R1=.1 R8=.2 (provisional)
+vpn_endpoint_a,10.1.255.1,loopback R1
+vpn_endpoint_b,10.3.255.8,loopback R8

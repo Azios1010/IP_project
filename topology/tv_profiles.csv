@@ -1,0 +1,5 @@
+profile_id,vm,if_name,vbox_slot,intnet,link_id,ipv4,prefix_len,gateway,first_hop_router,router_if,source_bind,change_state,scenario_id
+TV-R5,TV,data0,2,ipn-L14,L14,10.2.10.10,24,10.2.10.1,R5,tv0,10.2.10.10,baseline,SC-MC-R5
+TV-R5-ALT,TV,data0,2,ipn-L14,L14,10.2.10.20,24,10.2.10.1,R5,tv0,10.2.10.20,running,SC-MC-R5-ALT
+TV-R4,TV,data0,2,ipn-L15,L15,10.2.11.10,24,10.2.11.1,R4,tv0,10.2.11.10,powered_off,SC-MC-R4
+TV-R6,TV,data0,2,ipn-L16,L16,10.2.12.10,24,10.2.12.1,R6,tv0,10.2.12.10,powered_off,SC-MC-R6
