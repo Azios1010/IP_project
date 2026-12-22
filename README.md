@@ -1,8 +1,8 @@
 # IP Network Design Lab
 
-Thiết kế và demo offline một mạng nhiều Autonomous System trên VirtualBox. Bài tập lớn môn **Thiết kế mạng IP**, nhóm 2 người.
+Thiết kế và demo offline một mạng nhiều Autonomous System cho bài tập lớn môn **Thiết kế mạng IP**. Bản demo chạy trên VMware Workstation với 14 VM Ubuntu Server.
 
-> **Trạng thái:** giai đoạn thiết kế. Chưa có code, máy ảo hay kết quả test. Chưa giao thức nào được chạy.
+[Lệnh demo Markdown](LENH_DEMO_TREN_VM.md) · [Lệnh demo Word](LENH_DEMO_TREN_VM.docx) · [Sơ đồ đầy đủ địa chỉ IP](docs/architecture/SO_DO_MANG_IP.png) · [Dựng lab và SSH](docs/deployment/VMWARE_LAB.md) · [Kết quả đo](HUONG_DAN_DEMO_7_10_DIEM.md)
 
 ## Mục tiêu
 
@@ -27,16 +27,16 @@ graph LR
   R2 -. peering .- R7
 ```
 
-Công nghệ dự kiến: Oracle VirtualBox, Ubuntu 20.04, FRRouting, PIM-SM, Linux Traffic Control (HTB), GRE over IPsec (tạm), Python.
+Ubuntu 20.04, FRRouting, PIM-SM, Linux Traffic Control (HTB) và GRE over IPsec. Topology CSV dùng chung cho công cụ triển khai VirtualBox của nhóm và bản VMware.
 
 ## Mốc điểm
 
 | Mốc | Nội dung | Trạng thái |
 |---|---|---|
-| 7 | Topology, IGP, BGP, ping | đã thiết kế |
-| 8 | Peering, BGP policy, VPN | đã thiết kế (VPN tạm) |
-| 9 | Multicast | đã thiết kế |
-| 10 | QoS | đã thiết kế |
+| 7 | Topology, IGP, BGP, ping | 120/120 kiểm tra SC-P0 trên VMware |
+| 8 | Peering, BGP policy, VPN | Qua 6 kịch bản BGP và bắt được ESP trên hai tuyến |
+| 9 | Multicast | 4 PC nhận đồng thời, TV đổi IP và chuyển LAN nguồn |
+| 10 | QoS | Đo FIFO so với HTB trên Tier 1 và peering |
 
 ## Bắt đầu
 
@@ -46,7 +46,7 @@ Công nghệ dự kiến: Oracle VirtualBox, Ubuntu 20.04, FRRouting, PIM-SM, Li
 4. [docs/MEMBER_A_TASKS.md](docs/MEMBER_A_TASKS.md) hoặc [docs/MEMBER_B_TASKS.md](docs/MEMBER_B_TASKS.md)
 5. [Mục lục tài liệu](docs/README.md)
 
-Chưa có lệnh nào để chạy lab. CLI `ipnet` mới được thiết kế.
+Xem [quy trình VMware](docs/deployment/VMWARE_LAB.md) để dựng bản demo, hoặc [lệnh console và SSH](LENH_DEMO_TREN_VM.md) để kiểm tra các VM đã cấu hình.
 
 ## Cấu trúc
 
