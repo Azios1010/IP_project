@@ -15,6 +15,7 @@ Tạo “.local/vmware-inventory.json” trong thư mục repo theo ví dụ sau
 
 ~~~json
 {
+  "vmnet1_host": "192.168.30.1/24",
   "golden_vmx": "D:/lab/Golden/Golden.vmx",
   "devices": {
     "R1": {"vmx": "D:/lab/R1/R1.vmx"},
@@ -37,7 +38,11 @@ Tạo “.local/vmware-inventory.json” trong thư mục repo theo ví dụ sau
 
 ## Nạp địa chỉ và cấu hình định tuyến
 
-Tắt các VM lab và thoát Workstation trước bước “wire”. Chạy từng dòng trong CMD tại repo. “wire” ghi LAN Segment theo CSV, gồm card VMXNET3 trên L04 và các cổng TV. “stage” nạp netplan, FRR và firewall từ cấu hình dựng trong repo. Có thể đặt các gói đã tải trước trong “.runtime/baseline/packages.tar.gz” nếu guest còn thiếu gói.
+VMware dùng một card quản trị `mgmt0` trên VMnet1 (host-only) cho mỗi VM. Trường `vmnet1_host` lấy theo địa chỉ IPv4 và độ dài tiền tố của VMnet1 trong Windows. Mặc định là `192.168.30.1/24`. VMware giữ số cuối của IP quản trị trong CSV và dùng dải VMnet1 thay cho dải của VirtualBox. Ví dụ R2 dùng `192.168.30.12/24`. Các IP dữ liệu và loopback giữ nguyên theo CSV.
+
+Nếu chuyển từ bản VMware đã có hai card quản trị, chuyển thẳng tới mục **Bật SSH từ laptop Windows** để giữ cấu hình đang dùng. Các bước dưới đây dành cho lần dựng mới.
+
+Tắt các VM lab và thoát Workstation trước bước “wire”. Chạy từng dòng trong CMD tại repo. “wire” nối card quản trị vào VMnet1 và các card dữ liệu vào LAN Segment theo CSV. “stage” nạp netplan, FRR và firewall từ cấu hình dựng trong repo. Có thể đặt các gói đã tải trước trong “.runtime/baseline/packages.tar.gz” nếu guest còn thiếu gói.
 
 ~~~cmd
 python -m scripts.vmware.baseline wire R1 R2 R3 R4 R5 R6 R7 R8 R9 PC1 PC2 PC3 PC4 TV
@@ -63,15 +68,17 @@ python -m scripts.vmware.qos --path peer --profile A
 
 ## Bật SSH từ laptop Windows
 
-Xem adapter VMware host-only VMnet1 trong “ipconfig”. Các lệnh dưới dùng ví dụ Windows ở “192.168.30.1/24”. Nếu máy khác dùng dải VMnet1 khác, thay tham số “--host” và giữ địa chỉ đuôi theo output của lệnh “plan”. Kiểm tra các địa chỉ đuôi 11–19, 21–24 và 31 còn trống ngoài pool DHCP của VMnet1.
+Kiểm tra VMnet1 bằng `ipconfig` trên Windows. Nếu dùng VMnet1 khác, đặt `vmnet1_host` trong tệp inventory cục bộ trước khi dựng và dùng cùng giá trị cho `--host`. Kiểm tra các địa chỉ đuôi 11–19, 21–24 và 31 nằm ngoài pool DHCP và không bị máy khác chiếm. Với VM đang Suspend, chọn Resume trước khi chạy `plan`.
 
-Đặt một public key Ed25519 trên Windows tại “%USERPROFILE%\.ssh\id_ed25519.pub” hoặc chỉ định tệp bằng “--public-key”. Để kiểm tra bằng khóa có passphrase, nạp khóa vào “ssh-agent” trước. Lệnh “apply” hỏi tài khoản Linux lab, có thể tắt mềm rồi bật lại guest để thêm card, và xác minh hostname bằng OpenSSH sau khi cấu hình.
+Đặt một public key Ed25519 trên Windows tại “%USERPROFILE%\.ssh\id_ed25519.pub” hoặc chỉ định tệp bằng “--public-key”. Để kiểm tra bằng khóa có passphrase, nạp khóa vào “ssh-agent” trước. Lưu công việc trong guest trước khi chạy `apply` vì lệnh sẽ tắt mềm và khởi động lại VM. Có thể thêm tên máy, chẳng hạn `PC4`, vào cuối mỗi dòng để chạy thử trên một máy.
 
 ~~~cmd
 python -m scripts.vmware.hostssh plan --host 192.168.30.1/24
 python -m scripts.vmware.hostssh apply --host 192.168.30.1/24
 ~~~
 
-“apply” thêm “hostssh0” trên VMnet1 và giữ card “mgmt0” hiện có. Cổng mới chỉ nhận TCP 22 từ IP Windows đã chỉ định và chặn forwarding. Khóa máy chủ SSH được đọc qua VMware Tools trước khi thêm vào “known_hosts”. Sau khi cấu hình, chạy “ssh minh@192.168.30.12” từ CMD để mở R2. Tài khoản và địa chỉ của laptop khác có thể khác.
+`apply` dùng VMware Tools để lưu cấu hình cũ vào `/var/backups/ipnet-vmnet1.*` trong guest. Khi chuyển từ bản hai card, lệnh sao lưu VMX trong `.local/vmnet1-backup/`, chuyển `mgmt0` sang VMnet1 và gỡ card phụ `hostssh0`. Mỗi máy giữ IP SSH cũ. Cổng quản trị không có default gateway, chỉ nhận kết nối SSH mới từ IP Windows đã chỉ định và chặn chuyển tiếp theo cả hai chiều. Khóa máy chủ được đối chiếu qua VMware Tools trước khi OpenSSH kiểm tra hostname.
 
-Danh sách đầy đủ ở [lệnh demo](../../LENH_DEMO_TREN_VM.md). Sơ đồ [IPv4 theo từng thiết bị](../architecture/SO_DO_MANG_IP.png) thể hiện cả cổng dữ liệu, loopback, cổng quản trị gốc và cổng SSH.
+Trên CMD, chạy `ssh minh@192.168.30.12 "hostname; ip -br -4 addr; ip route"`. R2 phải có `mgmt0` tại `192.168.30.12/24`, loopback `10.1.255.2/32` và các cổng dữ liệu. Kiểm tra không còn `hostssh0` hoặc default route qua `mgmt0`. Xem [lệnh cho cả 14 máy](../../LENH_DEMO_TREN_VM.md).
+
+Trong [sơ đồ IPv4](../architecture/SO_DO_MANG_IP.png), dòng **SSH** chính là địa chỉ của `mgmt0`. Để xuất lại PNG trên Windows có Pillow, chạy `python -m scripts.vmware.diagram` từ thư mục repo. Bản Markdown dùng trực tiếp PNG này. Thay cả ảnh nhúng trong bản Word khi thay đổi sơ đồ.

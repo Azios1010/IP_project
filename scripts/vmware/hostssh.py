@@ -11,83 +11,62 @@ import subprocess
 import time
 
 from scripts.deployment.inventory import load_inventory
-from scripts.vmware import baseline as vm, multicast
-
-
-def addresses(inventory, host):
-    return {
-        node: ipaddress.IPv4Address(int(host.network.network_address) + int(device.mgmt_ip.rsplit(".", 1)[1]))
-        for node, device in inventory.devices.items()
-    }
+from scripts.vmware import baseline as vm, management, multicast
 
 
 def vmx_with_hostonly(original, inventory, node):
     if re.search(r'(?m)^checkpoint\.vmState = "[^"\r\n]+"', original):
-        raise vm.BaselineError(f"{node} is suspended")
-    slot = max(item.slot for item in inventory.interfaces_of(node)) + 1
+        raise vm.BaselineError(f"{node} is suspended. Resume before migrating.")
+    slot = inventory.interface(node, "mgmt0").slot
     mac = vm.vm_mac(inventory, node, slot)
     prefix = f"ethernet{slot - 1}"
-    values = {"present": "TRUE", "virtualDev": "vmxnet3", "connectionType": "custom",
-              "vnet": "VMnet1", "startConnected": "TRUE", "addressType": "static", "address": mac}
-    if re.search(rf"(?im)^{prefix}\.", original):
-        installed = {key: value for key, value in
-                     re.findall(rf'(?im)^{prefix}\.(\w+)\s*=\s*"([^"\r\n]*)"', original)}
-        if not all(installed.get(key, "").lower() == value.lower() for key, value in values.items()):
-            raise vm.BaselineError(f"{node} already uses Network Adapter {slot}")
-        return original, mac
-    return original.rstrip() + "\n" + "\n".join(
-        f'{prefix}.{key} = "{value}"' for key, value in values.items()) + "\n", mac
+    fields = re.findall(rf'(?im)^{prefix}\.(\w+)\s*=\s*"([^"\r\n]*)"', original)
+    nic = {k.lower(): v.lower() for k, v in fields}
+    if (nic.get("address") != mac or nic.get("addresstype") != "static"
+            or nic.get("present") != "true" or len(nic) != len(fields)):
+        raise vm.BaselineError(f"{node}: expected lab mgmt0 in Network Adapter {slot}")
+    last = max(item.slot for item in inventory.interfaces_of(node))
+    wired = management.remove_legacy_nic(original, last, vm.vm_mac(inventory, node, last + 1))
+    if nic.get("connectiontype") == "custom" and nic.get("vnet") == "vmnet1":
+        return wired, mac
+    if nic.get("connectiontype") != "pvn" or nic.get("pvnid") != vm.segment_id("ipn-MGMT"):
+        raise vm.BaselineError(f"{node}: unexpected management network")
+    # Keep the original mgmt0 MAC, PCI slot, NIC model and all data adapters.
+    wired = re.sub(rf'(?im)^{prefix}\.connectionType\s*=.*$', f'{prefix}.connectionType = "custom"', wired)
+    wired = re.sub(rf'(?im)^{prefix}\.pvnID\s*=.*$', f'{prefix}.vnet = "VMnet1"', wired)
+    return wired, mac
 
 
-def guest_config(host, address, mac, public_key):
-    config = json.dumps({"network": {"version": 2, "ethernets": {"hostssh0": {
-        "match": {"macaddress": mac}, "set-name": "hostssh0",
-        "addresses": [f"{address}/{host.network.prefixlen}"], "optional": True,
-        "dhcp4": False, "dhcp6": False, "link-local": []}}}}, indent=2)
-    firewall = f"""table inet ipnet_hostssh
-delete table inet ipnet_hostssh
-table inet ipnet_hostssh {{
-    chain input {{
-        type filter hook input priority 0; policy accept;
-        iifname "hostssh0" ip saddr {host.ip} tcp dport 22 accept
-        iifname "hostssh0" drop
-    }}
-    chain forward {{
-        type filter hook forward priority 0; policy accept;
-        iifname "hostssh0" drop
-        oifname "hostssh0" drop
-    }}
-}}
-"""
-    service = """[Unit]
-Description=IP lab Windows host-only SSH firewall
-After=nftables.service
-Before=ssh.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/sbin/nft -f /etc/ipnet-hostssh.nft
-RemainAfterExit=yes
-
-[Install]
-WantedBy=multi-user.target
-"""
+def guest_config(node, mac, config, firewall, host, public_key):
     key = shlex.quote(f'from="{host.ip}" {public_key}')
     return f"""set -eu
+test "$(hostname)" = {shlex.quote(node)}
+test "$(cat /sys/class/net/mgmt0/address)" = {shlex.quote(mac)}
 command -v sshd >/dev/null
-command -v nft >/dev/null
 umask 077
-printf '%s\\n' {shlex.quote(config)} > /etc/netplan/60-ipnet-hostssh.yaml
-chmod 600 /etc/netplan/60-ipnet-hostssh.yaml
-printf '%s' {shlex.quote(firewall)} > /etc/ipnet-hostssh.nft
-nft -c -f /etc/ipnet-hostssh.nft
-printf '%s' {shlex.quote(service)} > /etc/systemd/system/ipnet-hostssh.service
-systemctl daemon-reload
-systemctl enable ipnet-hostssh.service
-systemctl restart ipnet-hostssh.service
-netplan generate
-netplan apply
-systemctl enable --now ssh.service
+backup=$(mktemp -d /var/backups/ipnet-vmnet1.XXXXXX)
+cp -p /etc/netplan/50-ipnet.yaml /etc/nftables.conf "$backup/"
+for file in /etc/netplan/60-ipnet-hostssh.yaml /etc/ipnet-hostssh.nft /etc/systemd/system/ipnet-hostssh.service; do
+    if [ -f "$file" ]; then cp -p "$file" "$backup/"; fi
+done
+printf '%s' {shlex.quote(config)} > "$backup/new.yaml"
+printf '%s' {shlex.quote(firewall)} > "$backup/new.nft"
+nft -c -f "$backup/new.nft"
+install -m 600 "$backup/new.yaml" /etc/netplan/50-ipnet.yaml
+rm -f /etc/netplan/60-ipnet-hostssh.yaml
+if ! netplan generate; then
+    cp -p "$backup/50-ipnet.yaml" /etc/netplan/
+    if [ -f "$backup/60-ipnet-hostssh.yaml" ]; then cp -p "$backup/60-ipnet-hostssh.yaml" /etc/netplan/; fi
+    exit 1
+fi
+install -m 644 "$backup/new.nft" /etc/nftables.conf
+if [ -f /etc/systemd/system/ipnet-hostssh.service ]; then
+    systemctl disable ipnet-hostssh.service
+    rm -f /etc/systemd/system/ipnet-hostssh.service /etc/ipnet-hostssh.nft
+    systemctl daemon-reload
+fi
+systemctl enable nftables.service ssh.service
+echo "Backup $backup"
 """, f"""set -eu
 umask 077
 mkdir -p ~/.ssh
@@ -100,41 +79,43 @@ grep -Fxq {key} ~/.ssh/authorized_keys || printf '%s\\n' {key} >> ~/.ssh/authori
 
 def setup_node(inventory, node, path, auth, host, address, key):
     original = path.read_text(encoding="utf-8-sig")
-    wired, mac = vmx_with_hostonly(original, inventory, node)
-    running = path in vm.running_paths()
-    if wired != original:
-        if running:
-            vm.must("stop", path, "soft", timeout=140)
-            running = False
-        if path in vm.running_paths() or any(path.parent.glob("*.vmx.lck")):
-            raise vm.BaselineError(f"{node} must be powered off before wiring VMnet1")
-        original_bytes = path.read_bytes()
-        wired, mac = vmx_with_hostonly(original_bytes.decode("utf-8-sig"), inventory, node)
-        backup = vm.LOCAL / "hostssh-backup" / f"{node}.vmx"
+    _, mac = vmx_with_hostonly(original, inventory, node)
+    if path not in vm.running_paths():
+        vm.must("start", path, "nogui")
+    vm.wait_tools(path, auth, timeout=210)
+    old_config = vm.guest(path, auth, "cat /etc/netplan/50-ipnet.yaml", root=True)
+    config = management.netplan(old_config, inventory, node, host)
+    if json.loads(config)["network"]["ethernets"]["mgmt0"]["match"]["macaddress"].lower() != mac:
+        raise vm.BaselineError(f"{node}: unexpected mgmt0 MAC in netplan")
+    prepare, install_key = guest_config(node, mac, config, management.firewall(host), host, key)
+    vm.guest(path, auth, install_key)
+    print(f"{node}: " + vm.guest(path, auth, prepare, root=True).strip().splitlines()[-1], flush=True)
+    # Apply at boot. Never expose the new IP on both interfaces, even transiently.
+    vm.must("stop", path, "soft", timeout=150)
+    if path in vm.running_paths() or any(path.parent.glob("*.vmx.lck")):
+        raise vm.BaselineError(f"{node} must be powered off before wiring VMnet1")
+    previous = path.read_bytes()
+    wired, mac = vmx_with_hostonly(previous.decode("utf-8-sig"), inventory, node)
+    if wired != previous.decode("utf-8-sig"):
+        backup = vm.LOCAL / "vmnet1-backup" / f"{node}-{time.time_ns()}.vmx"
         backup.parent.mkdir(exist_ok=True)
-        if not backup.exists():
-            backup.write_bytes(original_bytes)
+        backup.write_bytes(previous)
         staged = path.with_suffix(".hostssh-tmp")
         staged.write_bytes(wired.encode("utf-8"))
         staged.replace(path)
-    if not running:
-        try:
-            vm.must("start", path, "nogui")
-        except vm.BaselineError:
-            if wired != original:
-                path.write_bytes(original_bytes)
-            raise
+        print(f"{node}: backup {backup.name}, mgmt0 -> VMnet1", flush=True)
+    vm.must("start", path, "nogui")
     vm.wait_tools(path, auth, timeout=210)
-    config, install_key = guest_config(host, address, mac, key)
-    vm.guest(path, auth, config, root=True)
-    vm.guest(path, auth, install_key)
-    output = vm.guest(path, auth, "ip -br -4 addr show dev hostssh0\n"
-                                   "cat /etc/ssh/ssh_host_ed25519_key.pub", root=True)
-    status, host_key = output.strip().splitlines()
-    if str(address) not in status or not host_key.startswith("ssh-ed25519 "):
-        raise vm.BaselineError(f"{node}: expected host-only address or SSH host key missing")
-    print(f"{node}: SSH configured at {address}", flush=True)
-    return " ".join(host_key.split()[:2])
+    result = vm.guest(path, auth, f"""set -eu
+test ! -e /sys/class/net/hostssh0
+test "$(ip -o -4 addr show dev mgmt0 | awk '{{print $4}}')" = "{address}/24"
+test -z "$(ip -4 route show default dev mgmt0)"
+nft list table inet ipnet_mgmt | grep -F 'ip saddr {host.ip} tcp dport 22 accept' >/dev/null
+cat /etc/ssh/ssh_host_ed25519_key.pub
+""", root=True)
+    if not result.startswith("ssh-ed25519 "):
+        raise vm.BaselineError(f"{node}: SSH host key missing")
+    return " ".join(result.split()[:2])
 
 
 def verify(node, address, host_key, username, private_key, known_hosts):
@@ -164,7 +145,8 @@ def verify(node, address, host_key, username, private_key, known_hosts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("plan", "apply"))
-    parser.add_argument("--host", required=True, type=ipaddress.IPv4Interface, help="VMnet1 IPv4 with /24 prefix")
+    parser.add_argument("--host", default=management.host_interface(), type=ipaddress.IPv4Interface,
+                        help="VMnet1 IPv4 with /24 prefix")
     parser.add_argument("--public-key", type=Path, default=Path.home() / ".ssh" / "id_ed25519.pub")
     parser.add_argument("nodes", nargs="*", help="Project VM names. Defaults to all 14.")
     args = parser.parse_intermixed_args()
@@ -172,11 +154,9 @@ def main():
     nodes = args.nodes or list(multicast.ORDER)
     if len(set(nodes)) != len(nodes) or any(node not in paths for node in nodes):
         parser.error("Select unique project VM names")
-    if args.host.network.prefixlen != 24:
-        parser.error("VMnet1 must use a /24")
-    targets = addresses(inventory, args.host)
-    if args.host.ip in (args.host.network.network_address, args.host.network.broadcast_address, *targets.values()):
-        parser.error("The VMnet1 address overlaps with a guest or reserved address")
+    if args.host != management.host_interface():
+        parser.error("Set vmnet1_host in .local/vmware-inventory.json to match --host first")
+    targets = {n: management.address(inventory, n, args.host) for n in inventory.devices}
     for node in nodes:
         vmx_with_hostonly(paths[node].read_text(encoding="utf-8-sig"), inventory, node)
         print(f"{node}: {targets[node]} via VMnet1", flush=True)
@@ -205,5 +185,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except vm.BaselineError as error:
+    except (vm.BaselineError, ValueError) as error:
         raise SystemExit(str(error)) from None

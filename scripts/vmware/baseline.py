@@ -22,6 +22,7 @@ from scripts.deployment.inventory import REPO_ROOT, load_inventory
 from scripts.deployment.render import device_files, mac_address
 from scripts.deployment.validate import validate
 from scripts.routing.frr import address_on, load_policy, routing_fragments
+from scripts.vmware import management
 
 
 LOCAL = REPO_ROOT / ".local"
@@ -75,14 +76,14 @@ def vm_mac(inventory, node, slot):
     return f"00:50:56:2d:{index:02x}:{slot:02x}"
 
 
+def segment_id(name):
+    raw = uuid.uuid5(uuid.NAMESPACE_URL, "ipnet-lab/vmware/" + name).hex
+    return "-".join(" ".join(raw[i:i + 2] for i in range(begin, end, 2))
+                    for begin, end in ((0, 16), (16, 32)))
+
+
 def segment_ids(inventory):
-    names = ["ipn-MGMT", *(link.intnet for link in inventory.links.values())]
-    result = {}
-    for name in names:
-        raw = uuid.uuid5(uuid.NAMESPACE_URL, "ipnet-lab/vmware/" + name).hex
-        result[name] = "-".join(" ".join(raw[i:i + 2] for i in range(begin, end, 2))
-                                for begin, end in ((0, 16), (16, 32)))
-    return result
+    return {link.intnet: segment_id(link.intnet) for link in inventory.links.values()}
 
 
 def wire_preferences(original, segments):
@@ -112,12 +113,17 @@ def wire_guest(original, inventory, node, segments):
                 "sound.present": "FALSE", "usb.present": "FALSE", "ehci.present": "FALSE",
                 "usb_xhci.present": "FALSE"}
     keys = "|".join(map(re.escape, hardware))
+    last = max(item.slot for item in inventory.interfaces_of(node))
+    original = management.remove_legacy_nic(original, last, vm_mac(inventory, node, last + 1))
     slot_indexes = "|".join(str(interface.slot - 1) for interface in inventory.interfaces_of(node))
     original = re.sub(rf'(?im)^(?:ethernet(?:{slot_indexes})\.[^\n]*|(?:{keys})\s*=[^\n]*)\n?', "", original)
     lines = [f'{name} = "{value}"' for name, value in hardware.items()]
     for interface in inventory.interfaces_of(node):
         prefix = f"ethernet{interface.slot - 1}"
-        segment = interface.intnet or "ipn-MGMT"
+        if interface.link_id == "MGMT":
+            lines.extend(management.hostonly_nic(prefix, vm_mac(inventory, node, interface.slot)))
+            continue
+        segment = interface.intnet
         driver = "vmxnet3" if interface.link_id == "L04" else "e1000"
         values = {"present": "TRUE", "virtualDev": driver, "connectionType": "pvn",
                   "pvnID": segments[segment], "startConnected": "TRUE",
@@ -217,7 +223,9 @@ def write_bundle(inventory, node, fragments, package_bundle):
     for interface in inventory.interfaces_of(node):
         netplan = netplan.replace(mac_address("ipn-lab", inventory, node, interface.slot),
                                   vm_mac(inventory, node, interface.slot))
-    files["/etc/netplan/50-ipnet.yaml"] = netplan
+    host = management.host_interface()
+    files["/etc/netplan/50-ipnet.yaml"] = management.netplan(netplan, inventory, node, host)
+    files["/etc/nftables.conf"] = management.firewall(host)
     destination = RUNTIME / f"{node}.tar.gz"
     with tarfile.open(destination, "w:gz") as archive:
         for name, content in files.items():
@@ -285,6 +293,7 @@ exit 1
     with ThreadPoolExecutor(max_workers=3) as pool:
         replies = dict(pool.map(lambda node: check_guest(inventory, node, paths[node], auth), START_ORDER))
     assertions = {}
+    host = management.host_interface()
     policy = load_policy()
     for node, tests in replies.items():
         links = json.loads(tests["address"][1])
@@ -292,8 +301,10 @@ exit 1
                      for link in links for address in link["addr_info"]}
         for interface in inventory.interfaces_of(node):
             if interface.link_id == "MGMT" or interface.link_id in LIVE_LINKS:
+                expected = (str(management.address(inventory, node, host))
+                            if interface.link_id == "MGMT" else interface.ipv4)
                 assertions[f"TC-IP-01 {node}/{interface.name}"] = (
-                    interface.name, interface.ipv4, interface.prefix_len) in addresses
+                    interface.name, expected, interface.prefix_len) in addresses
         if node in inventory.loopbacks:
             address, length = inventory.loopbacks[node].split("/")
             assertions[f"TC-IP-01 {node}/lo"] = ("lo", address, int(length)) in addresses

@@ -16,6 +16,7 @@ import uuid
 from scripts.deployment.inventory import REPO_ROOT, load_inventory
 from scripts.deployment.render import mac_address, netplan
 from scripts.vmware import baseline as vm
+from scripts.vmware import management
 
 
 RUNTIME = REPO_ROOT / ".runtime" / "multicast"
@@ -102,7 +103,7 @@ def set_profile(inventory, tv, auth, profile):
     if not running:
         vm.must("start", tv, "nogui")
     vm.wait_tools(tv, auth)
-    config = netplan(inventory, "TV", "ipn-lab")
+    config = management.netplan(netplan(inventory, "TV", "ipn-lab"), inventory, "TV", management.host_interface())
     for item in inventory.interfaces_of("TV"):
         config = config.replace(mac_address("ipn-lab", inventory, "TV", item.slot),
                                 vm.vm_mac(inventory, "TV", item.slot))

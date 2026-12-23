@@ -25,7 +25,7 @@ Mỗi lệnh mở một phiên SSH và trả về dấu nhắc Linux của thi�
 
 ## Sơ đồ và địa chỉ IP
 
-Sơ đồ giữ Tier 1 ở trên, ISP 1 và ISP 2 ở dưới như trong đề. Mỗi khung liệt kê IP theo tên cổng, loopback và hai địa chỉ quản trị. TV nối một trong ba LAN nguồn tại một thời điểm.
+Sơ đồ giữ Tier 1 ở trên, ISP 1 và ISP 2 ở dưới như trong đề. Dòng SSH ghi IP của cổng quản trị duy nhất (mgmt0). Các router có thêm địa chỉ loopback (lo). TV nối một LAN nguồn mỗi lần.
 
 ![Sơ đồ 3 AS với địa chỉ IPv4 theo thiết bị](docs/architecture/SO_DO_MANG_IP.png)
 

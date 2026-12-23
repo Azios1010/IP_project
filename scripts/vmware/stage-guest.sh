@@ -48,7 +48,7 @@ done
 for file in /etc/netplan/*.yaml; do
     [ -f "$file" ] || continue
     case "$file" in
-        /etc/netplan/50-ipnet.yaml|/etc/netplan/60-ipnet-hostssh.yaml) continue ;;
+        /etc/netplan/50-ipnet.yaml) continue ;;
     esac
     cp -np "$file" "$backup/netplan/"
     mv -f "$file" "$file.ipnet-disabled"
@@ -66,6 +66,12 @@ fi
 install -m 644 "$work/etc/sysctl.d/90-ipnet.conf" /etc/sysctl.d/90-ipnet.conf
 install -m 644 "$work/etc/nftables.conf" /etc/nftables.conf
 systemctl enable nftables
+if [ -f /etc/systemd/system/ipnet-hostssh.service ]; then
+    systemctl disable ipnet-hostssh.service
+    mv /etc/systemd/system/ipnet-hostssh.service "$backup/"
+    if [ -f /etc/ipnet-hostssh.nft ]; then mv /etc/ipnet-hostssh.nft "$backup/"; fi
+    systemctl daemon-reload
+fi
 if [ -f "$work/etc/frr/frr.conf" ]; then
     install -m 640 -o frr -g frr "$work/etc/frr/frr.conf" /etc/frr/frr.conf
     install -m 640 -o frr -g frr "$work/etc/frr/daemons" /etc/frr/daemons
